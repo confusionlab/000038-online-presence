@@ -88,6 +88,31 @@ vec3 hsl2rgb(float h, float s, float l) {
 
 
 vec3 bgColor = vec3(1.,1.,1.);
+
+// Ink color palette - from dense to thin
+vec3 inkDense = vec3(0.149, 0.161, 0.125);   // #262920 - dense ink
+vec3 inkMedium = vec3(0.361, 0.404, 0.388);  // #5C6763 - bleeding
+vec3 inkThin = vec3(0.694, 0.733, 0.749);    // #B1BBBF - thin ink
+vec3 inkWhite = vec3(1.0, 1.0, 1.0);         // white - disappear
+
+// Map intensity to ink color gradient
+vec3 getInkColor(float intensity) {
+    // intensity: 1.0 = dense, 0.0 = white/gone
+    if (intensity > 0.66) {
+        // Dense to medium
+        float t = (intensity - 0.66) / 0.34;
+        return mix(inkMedium, inkDense, t);
+    } else if (intensity > 0.33) {
+        // Medium to thin
+        float t = (intensity - 0.33) / 0.33;
+        return mix(inkThin, inkMedium, t);
+    } else {
+        // Thin to white
+        float t = intensity / 0.33;
+        return mix(inkWhite, inkThin, t);
+    }
+}
+
 void main()	{
 	// vec2 newUV = (vUv - vec2(0.5))*resolution.zw + vec2(0.5);
 	vec4 color = texture2D(tDiffuse, vUv); // mouse movement
@@ -109,8 +134,9 @@ void main()	{
 	floodcolor = blendDarken(floodcolor, texel5.rgb);
 
 
-	vec3 gradient = hsl2rgb(fract(time*0.1), 0.5, 0.5);
-	vec3 lcolor = mix(vec3(1.), gradient, color.r);
+	// Use ink color based on input intensity
+	vec3 inkColor = getInkColor(color.r);
+	vec3 lcolor = mix(vec3(1.), inkColor, color.r);
 
 
 
@@ -126,7 +152,7 @@ void main()	{
 	// gl_FragColor = vec4(disp,0.,1.);
 	gl_FragColor = vec4(waterColor,1.);
 	gl_FragColor = vec4(color.rgb,1.);
-	gl_FragColor = vec4(gradient.rgb,1.);
+	gl_FragColor = vec4(inkColor.rgb,1.);
 	gl_FragColor = vec4(lcolor.rgb,1.);
 	gl_FragColor = vec4(finalColor.rgb,1.);
 
