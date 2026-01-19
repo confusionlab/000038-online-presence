@@ -133,16 +133,11 @@ void main()	{
 	vec4 texel3 = texture2D(tPrev, vec2(vUv.x - disp.x, vUv.y));
 	vec4 texel4 = texture2D(tPrev, vec2(vUv.x, vUv.y + disp.y));
 	vec4 texel5 = texture2D(tPrev, vec2(vUv.x, vUv.y - disp.y));
-	// Extra diagonal samples for more organic bleeding
-	vec4 texel6 = texture2D(tPrev, vUv + disp * 0.7);
-	vec4 texel7 = texture2D(tPrev, vUv - disp * 0.7);
 	vec3 floodcolor = texel.rgb;
 	floodcolor = blendDarken(floodcolor, texel2.rgb);
 	floodcolor = blendDarken(floodcolor, texel3.rgb);
 	floodcolor = blendDarken(floodcolor, texel4.rgb);
 	floodcolor = blendDarken(floodcolor, texel5.rgb);
-	floodcolor = blendDarken(floodcolor, texel6.rgb);
-	floodcolor = blendDarken(floodcolor, texel7.rgb);
 
 
 	// Use ink color based on input intensity
