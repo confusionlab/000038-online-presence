@@ -130,10 +130,12 @@ export default class Sketch {
     )
     this.scene.add(this.dummy)
     
-    // Speed tracking
+    // Speed tracking with hysteresis
     this.prevPointer = new THREE.Vector2();
     this.mouseSpeed = 0;
-    this.speedThreshold = 0.005; // Minimum speed to add ink
+    this.speedThresholdHigh = 0.006; // Speed to turn ON ink
+    this.speedThresholdLow = 0.003;  // Speed to turn OFF ink
+    this.isInking = false;
     
     window.addEventListener('mousemove', (e)=>{
       this.pointer.x = (e.clientX / this.width) * 2 - 1;
@@ -146,11 +148,22 @@ export default class Sketch {
       
       this.prevPointer.copy(this.pointer);
 
+      // Hysteresis logic
+      if (this.isInking) {
+        if (this.mouseSpeed < this.speedThresholdLow) {
+          this.isInking = false;
+        }
+      } else {
+        if (this.mouseSpeed > this.speedThresholdHigh) {
+          this.isInking = true;
+        }
+      }
+
       this.raycaster.setFromCamera( this.pointer, this.camera );
       const intersects = this.raycaster.intersectObjects( [this.raycastPlane] );
       if ( intersects.length > 0 ) {
         // Only show ink brush if moving fast enough
-        if (this.mouseSpeed > this.speedThreshold) {
+        if (this.isInking) {
           this.dummy.position.copy(intersects[0].point)
           this.dummy.visible = true;
           
