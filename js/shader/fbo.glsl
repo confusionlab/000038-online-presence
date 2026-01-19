@@ -123,7 +123,7 @@ void main()	{
 	vec4 color = texture2D(tDiffuse, vUv); // mouse movement
 	vec4 prev = texture2D(tPrev, vUv); // prev frame
 
-	vec2 aspect = vec2(1., resolution.y/resolution.x);
+	vec2 aspect = vec2(resolution.y/resolution.x, 1.);
 
 	// Animated turbulent noise for organic ink bleeding
 	float baseDisp = 0.008;  // Reduced for slower per-frame spread
