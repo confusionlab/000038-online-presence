@@ -90,7 +90,7 @@ vec3 hsl2rgb(float h, float s, float l) {
 vec3 bgColor = vec3(1.,1.,1.);
 
 // Ink color palette - from dense to thin
-vec3 inkDense = vec3(0.149, 0.161, 0.125);   // #262920 - dense ink
+vec3 inkDense = vec3(0.02, 0.027, 0.012);    // darker to compensate for blending
 vec3 inkMedium = vec3(0.361, 0.404, 0.388);  // #5C6763 - bleeding
 vec3 inkThin = vec3(0.694, 0.733, 0.749);    // #B1BBBF - thin ink
 vec3 inkWhite = vec3(1.0, 1.0, 1.0);         // white - disappear
@@ -160,6 +160,6 @@ void main()	{
 
 	gl_FragColor = vec4(
 		
-			min(bgColor, finalColor*(1. +0.01) + 0.001)
+			min(bgColor, finalColor*(1. + 0.02) + 0.003)
 		,1.);
 }
