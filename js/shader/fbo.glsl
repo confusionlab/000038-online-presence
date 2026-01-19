@@ -160,6 +160,6 @@ void main()	{
 
 	gl_FragColor = vec4(
 		
-			min(bgColor, finalColor*(1. + 0.02) + 0.003)
+			min(bgColor, finalColor*(1. + 0.015) + 0.002)
 		,1.);
 }
