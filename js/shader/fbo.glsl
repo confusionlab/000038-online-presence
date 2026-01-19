@@ -89,10 +89,10 @@ vec3 hsl2rgb(float h, float s, float l) {
 
 vec3 bgColor = vec3(1.,1.,1.);
 
-// Ink color palette - from dense to thin
-vec3 inkDense = vec3(0.02, 0.027, 0.012);    // darker to compensate for blending
-vec3 inkMedium = vec3(0.361, 0.404, 0.388);  // #5C6763 - bleeding
-vec3 inkThin = vec3(0.694, 0.733, 0.749);    // #B1BBBF - thin ink
+// Ink color palette - hue ~155 (mint/seafoam green)
+vec3 inkDense = vec3(0.01, 0.05, 0.038);     // Deep dark mint
+vec3 inkMedium = vec3(0.08, 0.32, 0.24);     // Saturated mint green (hue 155)
+vec3 inkThin = vec3(0.45, 0.68, 0.58);       // Lighter mint
 vec3 inkWhite = vec3(1.0, 1.0, 1.0);         // white - disappear
 
 // Map intensity to ink color gradient
@@ -142,44 +142,62 @@ void main()	{
 	vec2 dispU = disp * (0.8 + n3 * 0.5);
 	vec2 dispD = disp * (0.8 + n4 * 0.5);
 
-	// Cardinal direction samples
-	vec4 texel = texture2D(tPrev, vUv);
-	vec4 texel2 = texture2D(tPrev, vUv + vec2(dispR.x, 0.0));
-	vec4 texel3 = texture2D(tPrev, vUv + vec2(-dispL.x, 0.0));
-	vec4 texel4 = texture2D(tPrev, vUv + vec2(0.0, dispU.y));
-	vec4 texel5 = texture2D(tPrev, vUv + vec2(0.0, -dispD.y));
+	// Helper function to get intensity from color
+	#define GET_INTENSITY(c) (1.0 - (c.r + c.g + c.b) / 3.0)
 	
-	// Diagonal samples to break up banding and spread more organically
-	float diagScale = 0.707; // 1/sqrt(2)
+	// Sample neighbor intensities directly for spreading
+	float i0 = GET_INTENSITY(texture2D(tPrev, vUv));
+	float i1 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(dispR.x, 0.0)));
+	float i2 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(-dispL.x, 0.0)));
+	float i3 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(0.0, dispU.y)));
+	float i4 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(0.0, -dispD.y)));
+	
+	// Diagonal samples
+	float diagScale = 0.707;
 	vec2 dispDiag1 = disp * diagScale * (0.7 + n1 * 0.6);
 	vec2 dispDiag2 = disp * diagScale * (0.7 + n2 * 0.6);
 	vec2 dispDiag3 = disp * diagScale * (0.7 + n3 * 0.6);
 	vec2 dispDiag4 = disp * diagScale * (0.7 + n4 * 0.6);
 	
-	vec4 texel6 = texture2D(tPrev, vUv + vec2(dispDiag1.x, dispDiag1.y));
-	vec4 texel7 = texture2D(tPrev, vUv + vec2(-dispDiag2.x, dispDiag2.y));
-	vec4 texel8 = texture2D(tPrev, vUv + vec2(dispDiag3.x, -dispDiag3.y));
-	vec4 texel9 = texture2D(tPrev, vUv + vec2(-dispDiag4.x, -dispDiag4.y));
+	float i5 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(dispDiag1.x, dispDiag1.y)));
+	float i6 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(-dispDiag2.x, dispDiag2.y)));
+	float i7 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(dispDiag3.x, -dispDiag3.y)));
+	float i8 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(-dispDiag4.x, -dispDiag4.y)));
 	
-	// Blend all samples with darken
-	vec3 floodcolor = texel.rgb;
-	floodcolor = blendDarken(floodcolor, texel2.rgb);
-	floodcolor = blendDarken(floodcolor, texel3.rgb);
-	floodcolor = blendDarken(floodcolor, texel4.rgb);
-	floodcolor = blendDarken(floodcolor, texel5.rgb);
-	floodcolor = blendDarken(floodcolor, texel6.rgb);
-	floodcolor = blendDarken(floodcolor, texel7.rgb);
-	floodcolor = blendDarken(floodcolor, texel8.rgb);
-	floodcolor = blendDarken(floodcolor, texel9.rgb);
-
-	// Use ink color based on input intensity
-	vec3 inkColor = getInkColor(color.r);
-	vec3 lcolor = mix(vec3(1.), inkColor, color.r);
-
-	// Blend with previous - lower opacity = faster ink dissipation
-	vec3 waterColor = blendDarken(prev.rgb, floodcolor * (1.0 + 0.007), 0.75);
-
-	vec3 finalColor = blendDarken(waterColor, lcolor, 1.);
+	// Spread: take maximum intensity from neighbors (darker spreads)
+	float floodIntensity = max(max(max(i0, i1), max(i2, i3)), max(max(i4, i5), max(max(i6, i7), i8)));
+	
+	// Previous frame intensity
+	float prevIntensity = GET_INTENSITY(prev);
+	
+	// Spread using max intensity with slight reduction
+	float spreadIntensity = floodIntensity * (1.0 - 0.007);
+	
+	// Blend spread with previous
+	float waterIntensity = mix(prevIntensity, spreadIntensity, 0.75);
+	
+	// Add new ink where brush is drawing
+	float newIntensity = max(waterIntensity, color.r);
+	
+	// Output grayscale base to preserve intensity in feedback loop
+	float grayValue = 1.0 - newIntensity;
+	vec3 finalColor = vec3(grayValue);
+	
+	// Apply color tint more strongly where there's ink
+	// Use ink color but adjust to match target intensity
+	vec3 tintColor = getInkColor(newIntensity);
+	
+	// Calculate what the tint color's intensity is
+	float tintIntensity = 1.0 - (tintColor.r + tintColor.g + tintColor.b) / 3.0;
+	
+	// Normalize the tint color to match the target grayscale intensity
+	// This preserves spreading while showing saturated color
+	vec3 normalizedTint = tintColor * (grayValue / max(1.0 - tintIntensity, 0.01));
+	normalizedTint = clamp(normalizedTint, vec3(0.0), vec3(1.0));
+	
+	// Blend toward the normalized tint color
+	float tintAmount = 0.7; // Strong tint for visible color
+	finalColor = mix(finalColor, normalizedTint, tintAmount * newIntensity);
 
 	// Calculate ink gradient for pushing noise - sample neighboring darkness
 	float inkHere = 1.0 - (prev.r + prev.g + prev.b) / 3.0;
