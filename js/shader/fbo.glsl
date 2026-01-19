@@ -196,8 +196,13 @@ void main()	{
 	vec2 noiseDistort = inkGradient * 2.5 + color.r * 0.3 * normalize(inkGradient + vec2(0.001));
 	
 	// Turbulent noise - coordinates are pushed by ink presence and cursor
-	vec2 noiseUV = vUv * 40.0 + time * 0.006 + noiseDistort;
-	float inkNoise = fbm(noiseUV, 5);
+	// Time-based evolution creates slowly morphing pattern
+	vec2 noiseUV = vUv * 40.0 + noiseDistort;
+	noiseUV += vec2(time * 0.015, time * 0.012); // Slow drift
+	float inkNoise = fbm(noiseUV + sin(time * 0.02) * 0.5, 5);
+	// Blend two noise patterns at different phases for smoother evolution
+	float inkNoise2 = fbm(noiseUV * 1.1 + cos(time * 0.018) * 0.4 + vec2(50.0), 4);
+	inkNoise = mix(inkNoise, inkNoise2, 0.5 + 0.5 * sin(time * 0.025));
 	float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
 	// Add slight random lightening based on noise and ink presence
 	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.06;
