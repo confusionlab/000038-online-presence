@@ -11,6 +11,7 @@ import gsap from "gsap";
 
 import t from '../ball.png?url'
 import stampImage from '../public/stamp.png?url'
+import logoImage from '../public/logo.png?url'
 
 export default class Sketch {
   constructor(options) {
@@ -72,15 +73,52 @@ export default class Sketch {
     this.stampTexture = null;
     this.stampSize = 1.5; // Size of the stamp in world units (2.5x of original 0.4)
 
+    // Ink is disabled until logo is clicked
+    this.inkEnabled = false;
+    this.logoElement = null;
+
     this.isPlaying = true;
     this.setupPipeline()
     this.loadStamp(); // Load the stamp texture
+    this.loadLogo(); // Load and display the logo
     this.mouseEvents()
     this.addObjects();
     this.resize();
     this.render();
     this.setupResize();
     // this.setUpSettings();
+  }
+
+  // Load and display the logo at center as HTML overlay
+  loadLogo() {
+    // Calculate the screen size to match the stamp's world size
+    // Camera FOV is 70 degrees, positioned at z=2, stamp at z=0
+    const fov = 70 * Math.PI / 180;
+    const distance = 2; // Camera z position
+    const visibleHeight = 2 * Math.tan(fov / 2) * distance;
+    
+    // Convert world units to pixels
+    const logoScreenHeight = (this.stampSize / visibleHeight) * this.height;
+    const logoScreenWidth = (this.stampSize / visibleHeight) * this.height; // Keep square like stamp
+    
+    // Create HTML image element for the logo
+    this.logoElement = document.createElement('img');
+    this.logoElement.src = logoImage;
+    this.logoElement.style.cssText = `
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: ${logoScreenWidth}px;
+      height: ${logoScreenHeight}px;
+      object-fit: contain;
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 100;
+    `;
+    
+    this.container.appendChild(this.logoElement);
+    console.log('Logo loaded and displayed');
   }
 
   // Load a stamp from PNG or SVG
@@ -220,6 +258,12 @@ export default class Sketch {
       this.pointer.x = (e.clientX / this.width) * 2 - 1;
       this.pointer.y = -(e.clientY / this.height) * 2 + 1;
 
+      // Only track mouse ink if ink is enabled
+      if (!this.inkEnabled) {
+        this.prevPointer.copy(this.pointer);
+        return;
+      }
+
       // Calculate mouse speed
       const dx = this.pointer.x - this.prevPointer.x;
       const dy = this.pointer.y - this.prevPointer.y;
@@ -261,11 +305,35 @@ export default class Sketch {
 
     })
 
-    // Press spacebar to place stamp at center
+    // Click logo to activate
+    // Wait for logo element to be created, then add click handler
+    const setupLogoClick = () => {
+      if (this.logoElement) {
+        this.logoElement.addEventListener('click', (e) => {
+          e.stopPropagation();
+          
+          // Hide the logo
+          this.logoElement.remove();
+          this.logoElement = null;
+          
+          // Place stamp at center
+          this.placeStamp(new THREE.Vector3(0, 0, 0), this.stampSize, 0);
+          
+          // Enable ink for mouse hover
+          this.inkEnabled = true;
+          console.log('Logo clicked - ink enabled!');
+        });
+      } else {
+        // Logo not loaded yet, try again
+        setTimeout(setupLogoClick, 100);
+      }
+    };
+    setupLogoClick();
+
+    // Press spacebar to place stamp at center (for testing)
     window.addEventListener('keydown', (e)=>{
       if (e.code === 'Space') {
         e.preventDefault();
-        // Place stamp at center (0, 0, 0)
         this.placeStamp(new THREE.Vector3(0, 0, 0), this.stampSize, 0);
       }
     })
