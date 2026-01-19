@@ -154,10 +154,10 @@ void main()	{
 	vec3 finalColor = blendDarken(waterColor, lcolor, 1.);
 
 	// Turbulent noise - only lightens, never darkens (so it can't accumulate darkness)
-	float inkNoise = fbm(vUv * 50.0 + time * 0.02, 4);
+	float inkNoise = fbm(vUv * 40.0 + time * 0.02, 5);
 	float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
 	// Add slight random lightening based on noise and ink presence
-	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.03;
+	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.07;
 
 	gl_FragColor = vec4(
 			min(bgColor, noisyFinal*(1. + 0.015) + 0.002)
