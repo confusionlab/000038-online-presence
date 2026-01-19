@@ -181,8 +181,23 @@ void main()	{
 
 	vec3 finalColor = blendDarken(waterColor, lcolor, 1.);
 
-	// Turbulent noise - only lightens, never darkens (so it can't accumulate darkness)
-	float inkNoise = fbm(vUv * 40.0 + time * 0.006, 5);
+	// Calculate ink gradient for pushing noise - sample neighboring darkness
+	float inkHere = 1.0 - (prev.r + prev.g + prev.b) / 3.0;
+	vec2 gradStep = aspect * 0.008;
+	float inkLeft = 1.0 - (texture2D(tPrev, vUv - vec2(gradStep.x, 0.0)).r + texture2D(tPrev, vUv - vec2(gradStep.x, 0.0)).g + texture2D(tPrev, vUv - vec2(gradStep.x, 0.0)).b) / 3.0;
+	float inkRight = 1.0 - (texture2D(tPrev, vUv + vec2(gradStep.x, 0.0)).r + texture2D(tPrev, vUv + vec2(gradStep.x, 0.0)).g + texture2D(tPrev, vUv + vec2(gradStep.x, 0.0)).b) / 3.0;
+	float inkDown = 1.0 - (texture2D(tPrev, vUv - vec2(0.0, gradStep.y)).r + texture2D(tPrev, vUv - vec2(0.0, gradStep.y)).g + texture2D(tPrev, vUv - vec2(0.0, gradStep.y)).b) / 3.0;
+	float inkUp = 1.0 - (texture2D(tPrev, vUv + vec2(0.0, gradStep.y)).r + texture2D(tPrev, vUv + vec2(0.0, gradStep.y)).g + texture2D(tPrev, vUv + vec2(0.0, gradStep.y)).b) / 3.0;
+	
+	// Gradient points from low ink to high ink - we push noise in this direction
+	vec2 inkGradient = vec2(inkRight - inkLeft, inkUp - inkDown);
+	
+	// Also add distortion where new ink is being drawn (cursor position)
+	vec2 noiseDistort = inkGradient * 2.5 + color.r * 0.3 * normalize(inkGradient + vec2(0.001));
+	
+	// Turbulent noise - coordinates are pushed by ink presence and cursor
+	vec2 noiseUV = vUv * 40.0 + time * 0.006 + noiseDistort;
+	float inkNoise = fbm(noiseUV, 5);
 	float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
 	// Add slight random lightening based on noise and ink presence
 	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.06;
