@@ -119,22 +119,22 @@ void main()	{
 
 	vec2 aspect = vec2(1., resolution.y/resolution.x);
 
-	// Animated turbulent noise for organic ink bleeding - increased spread
-	float baseDisp = 0.022; // Increased from 0.012
-	float secondDisp = 0.014; // Increased from 0.006
+	// Animated turbulent noise for organic ink bleeding
+	float baseDisp = 0.008;  // Reduced for slower per-frame spread
+	float secondDisp = 0.005;
 	
-	// Primary displacement with noise
-	vec2 disp = fbm(vUv * 18.0 + time * 0.04, 4) * aspect * baseDisp;
+	// Primary displacement with noise - slower time multipliers for gentler spread
+	vec2 disp = fbm(vUv * 18.0 + time * 0.012, 4) * aspect * baseDisp;
 	disp += vec2(
-		fbm(vUv * 28.0 + vec2(time * 0.06, 0.0), 3),
-		fbm(vUv * 28.0 + vec2(0.0, time * 0.06), 3)
+		fbm(vUv * 28.0 + vec2(time * 0.018, 0.0), 3),
+		fbm(vUv * 28.0 + vec2(0.0, time * 0.018), 3)
 	) * aspect * secondDisp;
 	
-	// Per-sample noise variation to break up banding
-	float n1 = fbm(vUv * 45.0 + time * 0.12, 2);
-	float n2 = fbm(vUv * 52.0 - time * 0.09, 2);
-	float n3 = fbm(vUv * 38.0 + time * 0.15, 2);
-	float n4 = fbm(vUv * 61.0 - time * 0.11, 2);
+	// Per-sample noise variation to break up banding - slower animation
+	float n1 = fbm(vUv * 45.0 + time * 0.035, 2);
+	float n2 = fbm(vUv * 52.0 - time * 0.028, 2);
+	float n3 = fbm(vUv * 38.0 + time * 0.042, 2);
+	float n4 = fbm(vUv * 61.0 - time * 0.032, 2);
 	
 	// Varied displacement per direction to prevent stripe artifacts
 	vec2 dispR = disp * (0.8 + n1 * 0.5);
@@ -176,22 +176,22 @@ void main()	{
 	vec3 inkColor = getInkColor(color.r);
 	vec3 lcolor = mix(vec3(1.), inkColor, color.r);
 
-	// Increased blend factor for longer lasting ink
-	vec3 waterColor = blendDarken(prev.rgb, floodcolor * (1.0 + 0.008), 0.85);
+	// Blend with previous - lower opacity = faster ink dissipation
+	vec3 waterColor = blendDarken(prev.rgb, floodcolor * (1.0 + 0.007), 0.75);
 
 	vec3 finalColor = blendDarken(waterColor, lcolor, 1.);
 
 	// Turbulent noise - only lightens, never darkens (so it can't accumulate darkness)
-	float inkNoise = fbm(vUv * 40.0 + time * 0.02, 5);
+	float inkNoise = fbm(vUv * 40.0 + time * 0.006, 5);
 	float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
 	// Add slight random lightening based on noise and ink presence
-	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.05;
+	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.06;
 	
-	// Gentle fade to white - reduced rate for longer lasting ink
+	// Fade to white - this is what actually removes the ink over time
 	// Using noise-based dithering to prevent banding
-	float ditherNoise = rand(vUv * 1000.0 + time) * 0.003;
-	float fadeRate = 0.004 + ditherNoise; // Much slower fade, with dither
-	float fadeAdd = 0.0008 + ditherNoise * 0.5;
+	float ditherNoise = rand(vUv * 1000.0 + time) * 0.001;
+	float fadeRate = 0.005 + ditherNoise; // ~3x slower than original 0.015
+	float fadeAdd = 0.0007 + ditherNoise * 0.3; // ~3x slower than original 0.002
 
 	gl_FragColor = vec4(
 			min(bgColor, noisyFinal * (1.0 + fadeRate) + fadeAdd)
