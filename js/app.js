@@ -235,7 +235,7 @@ export default class Sketch {
     });
     
     this.dummy = new THREE.Mesh(
-      new THREE.SphereGeometry(0.04, 32, 32),
+      new THREE.SphereGeometry(0.000001, 32, 32),
       this.dummyMaterial
     )
     this.scene.add(this.dummy)
@@ -296,7 +296,7 @@ export default class Sketch {
         
         // Set target scale based on inking state
         if (this.isInking) {
-          this.targetScale = baseScale;
+          this.targetScale = baseScale * 0.5;
           this.dummy.visible = true;
         } else {
           this.targetScale = 0;
