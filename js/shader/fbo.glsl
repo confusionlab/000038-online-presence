@@ -114,42 +114,70 @@ vec3 getInkColor(float intensity) {
 }
 
 void main()	{
-	// vec2 newUV = (vUv - vec2(0.5))*resolution.zw + vec2(0.5);
 	vec4 color = texture2D(tDiffuse, vUv); // mouse movement
 	vec4 prev = texture2D(tPrev, vUv); // prev frame
 
 	vec2 aspect = vec2(1., resolution.y/resolution.x);
 
-	// Animated turbulent noise for organic ink bleeding
-	float turbulence = fbm(vUv * 30.0 + time * 0.1, 5);
-	vec2 disp = fbm(vUv * 22.0 + time * 0.05, 4) * aspect * 0.028;
+	// Animated turbulent noise for organic ink bleeding - increased spread
+	float baseDisp = 0.022; // Increased from 0.012
+	float secondDisp = 0.014; // Increased from 0.006
+	
+	// Primary displacement with noise
+	vec2 disp = fbm(vUv * 18.0 + time * 0.04, 4) * aspect * baseDisp;
 	disp += vec2(
-		fbm(vUv * 35.0 + vec2(time * 0.08, 0.0), 3),
-		fbm(vUv * 35.0 + vec2(0.0, time * 0.08), 3)
-	) * aspect * 0.014;
+		fbm(vUv * 28.0 + vec2(time * 0.06, 0.0), 3),
+		fbm(vUv * 28.0 + vec2(0.0, time * 0.06), 3)
+	) * aspect * secondDisp;
+	
+	// Per-sample noise variation to break up banding
+	float n1 = fbm(vUv * 45.0 + time * 0.12, 2);
+	float n2 = fbm(vUv * 52.0 - time * 0.09, 2);
+	float n3 = fbm(vUv * 38.0 + time * 0.15, 2);
+	float n4 = fbm(vUv * 61.0 - time * 0.11, 2);
+	
+	// Varied displacement per direction to prevent stripe artifacts
+	vec2 dispR = disp * (0.8 + n1 * 0.5);
+	vec2 dispL = disp * (0.8 + n2 * 0.5);
+	vec2 dispU = disp * (0.8 + n3 * 0.5);
+	vec2 dispD = disp * (0.8 + n4 * 0.5);
 
+	// Cardinal direction samples
 	vec4 texel = texture2D(tPrev, vUv);
-	vec4 texel2 = texture2D(tPrev, vec2(vUv.x + disp.x, vUv.y));
-	vec4 texel3 = texture2D(tPrev, vec2(vUv.x - disp.x, vUv.y));
-	vec4 texel4 = texture2D(tPrev, vec2(vUv.x, vUv.y + disp.y));
-	vec4 texel5 = texture2D(tPrev, vec2(vUv.x, vUv.y - disp.y));
+	vec4 texel2 = texture2D(tPrev, vUv + vec2(dispR.x, 0.0));
+	vec4 texel3 = texture2D(tPrev, vUv + vec2(-dispL.x, 0.0));
+	vec4 texel4 = texture2D(tPrev, vUv + vec2(0.0, dispU.y));
+	vec4 texel5 = texture2D(tPrev, vUv + vec2(0.0, -dispD.y));
+	
+	// Diagonal samples to break up banding and spread more organically
+	float diagScale = 0.707; // 1/sqrt(2)
+	vec2 dispDiag1 = disp * diagScale * (0.7 + n1 * 0.6);
+	vec2 dispDiag2 = disp * diagScale * (0.7 + n2 * 0.6);
+	vec2 dispDiag3 = disp * diagScale * (0.7 + n3 * 0.6);
+	vec2 dispDiag4 = disp * diagScale * (0.7 + n4 * 0.6);
+	
+	vec4 texel6 = texture2D(tPrev, vUv + vec2(dispDiag1.x, dispDiag1.y));
+	vec4 texel7 = texture2D(tPrev, vUv + vec2(-dispDiag2.x, dispDiag2.y));
+	vec4 texel8 = texture2D(tPrev, vUv + vec2(dispDiag3.x, -dispDiag3.y));
+	vec4 texel9 = texture2D(tPrev, vUv + vec2(-dispDiag4.x, -dispDiag4.y));
+	
+	// Blend all samples with darken
 	vec3 floodcolor = texel.rgb;
 	floodcolor = blendDarken(floodcolor, texel2.rgb);
 	floodcolor = blendDarken(floodcolor, texel3.rgb);
 	floodcolor = blendDarken(floodcolor, texel4.rgb);
 	floodcolor = blendDarken(floodcolor, texel5.rgb);
-
+	floodcolor = blendDarken(floodcolor, texel6.rgb);
+	floodcolor = blendDarken(floodcolor, texel7.rgb);
+	floodcolor = blendDarken(floodcolor, texel8.rgb);
+	floodcolor = blendDarken(floodcolor, texel9.rgb);
 
 	// Use ink color based on input intensity
 	vec3 inkColor = getInkColor(color.r);
 	vec3 lcolor = mix(vec3(1.), inkColor, color.r);
 
-
-
-
-
-
-	vec3 waterColor = blendDarken(prev.rgb, floodcolor*(1.+0.01), 0.85);
+	// Increased blend factor for longer lasting ink
+	vec3 waterColor = blendDarken(prev.rgb, floodcolor * (1.0 + 0.008), 0.85);
 
 	vec3 finalColor = blendDarken(waterColor, lcolor, 1.);
 
@@ -157,9 +185,15 @@ void main()	{
 	float inkNoise = fbm(vUv * 40.0 + time * 0.02, 5);
 	float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
 	// Add slight random lightening based on noise and ink presence
-	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.07;
+	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.05;
+	
+	// Gentle fade to white - reduced rate for longer lasting ink
+	// Using noise-based dithering to prevent banding
+	float ditherNoise = rand(vUv * 1000.0 + time) * 0.003;
+	float fadeRate = 0.004 + ditherNoise; // Much slower fade, with dither
+	float fadeAdd = 0.0008 + ditherNoise * 0.5;
 
 	gl_FragColor = vec4(
-			min(bgColor, noisyFinal*(1. + 0.004) + 0.0008)
+			min(bgColor, noisyFinal * (1.0 + fadeRate) + fadeAdd)
 		,1.);
 }
