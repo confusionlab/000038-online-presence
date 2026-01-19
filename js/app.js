@@ -85,14 +85,48 @@ export default class Sketch {
       new THREE.MeshBasicMaterial({color: 0xff0000, side: THREE.DoubleSide})
     );
 
+    // Ink brush with noise distortion
+    const inkBrushVertex = `
+      uniform float time;
+      
+      float rand(vec2 n) {
+        return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 ip = floor(p);
+        vec2 u = fract(p);
+        u = u*u*(3.0-2.0*u);
+        float res = mix(
+          mix(rand(ip), rand(ip+vec2(1.0, 0.0)), u.x),
+          mix(rand(ip+vec2(0.0, 1.0)), rand(ip+vec2(1.0, 1.0)), u.x), u.y);
+        return res;
+      }
+      
+      void main() {
+        vec3 pos = position;
+        float noiseVal = noise(pos.xy * 8.0 + time * 0.5) * 0.4;
+        noiseVal += noise(pos.yz * 12.0 + time * 0.3) * 0.3;
+        pos += normal * noiseVal * 0.15;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      }
+    `;
+    const inkBrushFragment = `
+      void main() {
+        gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
+      }
+    `;
+    
+    this.dummyMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        time: { value: 0 }
+      },
+      vertexShader: inkBrushVertex,
+      fragmentShader: inkBrushFragment
+    });
+    
     this.dummy = new THREE.Mesh(
-      // new THREE.PlaneGeometry(0.5, 0.5, 20,20),
-      new THREE.SphereGeometry(0.2, 30,30),
-      new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        // map: new THREE.TextureLoader().load(t),
-        // transparent: true
-      })
+      new THREE.SphereGeometry(0.04, 32, 32),
+      this.dummyMaterial
     )
     this.scene.add(this.dummy)
     
@@ -119,6 +153,11 @@ export default class Sketch {
         if (this.mouseSpeed > this.speedThreshold) {
           this.dummy.position.copy(intersects[0].point)
           this.dummy.visible = true;
+          
+          // Compensate for perspective - scale based on distance from camera
+          const dist = this.camera.position.distanceTo(intersects[0].point);
+          const baseScale = dist / 2.0; // 2.0 is camera z position
+          this.dummy.scale.setScalar(baseScale);
         } else {
           this.dummy.visible = false;
         }
@@ -231,6 +270,7 @@ export default class Sketch {
     if (!this.isPlaying) return;
     this.time += 0.05;
     this.material.uniforms.time.value = this.time;
+    this.dummyMaterial.uniforms.time.value = this.time;
     requestAnimationFrame(this.render.bind(this));
 
 
