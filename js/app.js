@@ -130,12 +130,19 @@ export default class Sketch {
     )
     this.scene.add(this.dummy)
     
-    // Speed tracking with hysteresis
+    // Speed tracking with hysteresis and smoothing
     this.prevPointer = new THREE.Vector2();
     this.mouseSpeed = 0;
-    this.speedThresholdHigh = 0.006; // Speed to turn ON ink
-    this.speedThresholdLow = 0.003;  // Speed to turn OFF ink
+    this.smoothedSpeed = 0;
+    this.speedSmoothing = 0.3; // Lower = more smoothing (0-1)
+    this.speedThresholdHigh = 0.008; // Speed to turn ON ink
+    this.speedThresholdLow = 0.002;  // Speed to turn OFF ink
     this.isInking = false;
+    
+    // Scale animation
+    this.currentScale = 0;
+    this.targetScale = 0;
+    this.scaleSpeed = 0.12; // How fast scale animates (0-1)
     
     window.addEventListener('mousemove', (e)=>{
       this.pointer.x = (e.clientX / this.width) * 2 - 1;
@@ -146,15 +153,18 @@ export default class Sketch {
       const dy = this.pointer.y - this.prevPointer.y;
       this.mouseSpeed = Math.sqrt(dx * dx + dy * dy);
       
+      // Smooth the speed with exponential moving average
+      this.smoothedSpeed = this.smoothedSpeed * (1 - this.speedSmoothing) + this.mouseSpeed * this.speedSmoothing;
+      
       this.prevPointer.copy(this.pointer);
 
-      // Hysteresis logic
+      // Hysteresis logic with smoothed speed
       if (this.isInking) {
-        if (this.mouseSpeed < this.speedThresholdLow) {
+        if (this.smoothedSpeed < this.speedThresholdLow) {
           this.isInking = false;
         }
       } else {
-        if (this.mouseSpeed > this.speedThresholdHigh) {
+        if (this.smoothedSpeed > this.speedThresholdHigh) {
           this.isInking = true;
         }
       }
@@ -162,17 +172,18 @@ export default class Sketch {
       this.raycaster.setFromCamera( this.pointer, this.camera );
       const intersects = this.raycaster.intersectObjects( [this.raycastPlane] );
       if ( intersects.length > 0 ) {
-        // Only show ink brush if moving fast enough
+        this.dummy.position.copy(intersects[0].point)
+        
+        // Compensate for perspective - scale based on distance from camera
+        const dist = this.camera.position.distanceTo(intersects[0].point);
+        const baseScale = dist / 2.0; // 2.0 is camera z position
+        
+        // Set target scale based on inking state
         if (this.isInking) {
-          this.dummy.position.copy(intersects[0].point)
+          this.targetScale = baseScale;
           this.dummy.visible = true;
-          
-          // Compensate for perspective - scale based on distance from camera
-          const dist = this.camera.position.distanceTo(intersects[0].point);
-          const baseScale = dist / 2.0; // 2.0 is camera z position
-          this.dummy.scale.setScalar(baseScale);
         } else {
-          this.dummy.visible = false;
+          this.targetScale = 0;
         }
       }
 
@@ -284,6 +295,15 @@ export default class Sketch {
     this.time += 0.05;
     this.material.uniforms.time.value = this.time;
     this.dummyMaterial.uniforms.time.value = this.time;
+    
+    // Animate scale smoothly
+    this.currentScale += (this.targetScale - this.currentScale) * this.scaleSpeed;
+    if (this.currentScale < 0.001) {
+      this.currentScale = 0;
+      this.dummy.visible = false;
+    }
+    this.dummy.scale.setScalar(this.currentScale);
+    
     requestAnimationFrame(this.render.bind(this));
 
 
