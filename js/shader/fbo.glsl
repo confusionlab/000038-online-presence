@@ -122,11 +122,11 @@ void main()	{
 
 	// Animated turbulent noise for organic ink bleeding
 	float turbulence = fbm(vUv * 30.0 + time * 0.1, 5);
-	vec2 disp = fbm(vUv * 22.0 + time * 0.05, 4) * aspect * 0.012;
+	vec2 disp = fbm(vUv * 22.0 + time * 0.05, 4) * aspect * 0.028;
 	disp += vec2(
 		fbm(vUv * 35.0 + vec2(time * 0.08, 0.0), 3),
 		fbm(vUv * 35.0 + vec2(0.0, time * 0.08), 3)
-	) * aspect * 0.006;
+	) * aspect * 0.014;
 
 	vec4 texel = texture2D(tPrev, vUv);
 	vec4 texel2 = texture2D(tPrev, vec2(vUv.x + disp.x, vUv.y));
@@ -149,7 +149,7 @@ void main()	{
 
 
 
-	vec3 waterColor = blendDarken(prev.rgb, floodcolor*(1.+0.02), 0.7);
+	vec3 waterColor = blendDarken(prev.rgb, floodcolor*(1.+0.01), 0.85);
 
 	vec3 finalColor = blendDarken(waterColor, lcolor, 1.);
 
@@ -160,6 +160,6 @@ void main()	{
 	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.07;
 
 	gl_FragColor = vec4(
-			min(bgColor, noisyFinal*(1. + 0.015) + 0.002)
+			min(bgColor, noisyFinal*(1. + 0.004) + 0.0008)
 		,1.);
 }
