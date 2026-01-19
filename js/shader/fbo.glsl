@@ -120,18 +120,29 @@ void main()	{
 
 	vec2 aspect = vec2(1., resolution.y/resolution.x);
 
-	vec2 disp = fbm(vUv * 22.0, 4)*aspect*0.01;
+	// Animated turbulent noise for organic ink bleeding
+	float turbulence = fbm(vUv * 30.0 + time * 0.1, 5);
+	vec2 disp = fbm(vUv * 22.0 + time * 0.05, 4) * aspect * 0.012;
+	disp += vec2(
+		fbm(vUv * 35.0 + vec2(time * 0.08, 0.0), 3),
+		fbm(vUv * 35.0 + vec2(0.0, time * 0.08), 3)
+	) * aspect * 0.006;
 
 	vec4 texel = texture2D(tPrev, vUv);
 	vec4 texel2 = texture2D(tPrev, vec2(vUv.x + disp.x, vUv.y));
 	vec4 texel3 = texture2D(tPrev, vec2(vUv.x - disp.x, vUv.y));
-	vec4 texel4 = texture2D(tPrev, vec2(vUv.x, vUv.y+ disp.y));
-	vec4 texel5 = texture2D(tPrev, vec2(vUv.x, vUv.y- disp.y));
+	vec4 texel4 = texture2D(tPrev, vec2(vUv.x, vUv.y + disp.y));
+	vec4 texel5 = texture2D(tPrev, vec2(vUv.x, vUv.y - disp.y));
+	// Extra diagonal samples for more organic bleeding
+	vec4 texel6 = texture2D(tPrev, vUv + disp * 0.7);
+	vec4 texel7 = texture2D(tPrev, vUv - disp * 0.7);
 	vec3 floodcolor = texel.rgb;
 	floodcolor = blendDarken(floodcolor, texel2.rgb);
 	floodcolor = blendDarken(floodcolor, texel3.rgb);
 	floodcolor = blendDarken(floodcolor, texel4.rgb);
 	floodcolor = blendDarken(floodcolor, texel5.rgb);
+	floodcolor = blendDarken(floodcolor, texel6.rgb);
+	floodcolor = blendDarken(floodcolor, texel7.rgb);
 
 
 	// Use ink color based on input intensity
