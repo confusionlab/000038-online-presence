@@ -89,27 +89,33 @@ vec3 hsl2rgb(float h, float s, float l) {
 
 vec3 bgColor = vec3(1.,1.,1.);
 
-// Ink color palette - hue ~155 (mint/seafoam green)
-vec3 inkDense = vec3(0.01, 0.05, 0.038);     // Deep dark mint
-vec3 inkMedium = vec3(0.08, 0.32, 0.24);     // Saturated mint green (hue 155)
-vec3 inkThin = vec3(0.45, 0.68, 0.58);       // Lighter mint
-vec3 inkWhite = vec3(1.0, 1.0, 1.0);         // white - disappear
+// Two-tone ink color palette
+// Dense: Black → Saturated green (hue 120) → Moderate mint (hue 155) → White
+vec3 inkBlack = vec3(0.01, 0.01, 0.01);       // Near black
+vec3 inkGreen = vec3(0.08, 0.32, 0.13);       // 50% saturation green (hue 130)
+vec3 inkMint = vec3(0.25, 0.50, 0.40);        // Moderate mint (hue ~155)
+vec3 inkLightMint = vec3(0.55, 0.75, 0.65);   // Light mint
+vec3 inkWhite = vec3(1.0, 1.0, 1.0);          // white - disappear
 
-// Map intensity to ink color gradient
+// Map intensity to two-tone ink color gradient
 vec3 getInkColor(float intensity) {
     // intensity: 1.0 = dense, 0.0 = white/gone
-    if (intensity > 0.66) {
-        // Dense to medium
-        float t = (intensity - 0.66) / 0.34;
-        return mix(inkMedium, inkDense, t);
-    } else if (intensity > 0.33) {
-        // Medium to thin
-        float t = (intensity - 0.33) / 0.33;
-        return mix(inkThin, inkMedium, t);
+    if (intensity > 0.92) {
+        // Black to saturated green (very close to dense)
+        float t = (intensity - 0.92) / 0.08;
+        return mix(inkGreen, inkBlack, t);
+    } else if (intensity > 0.85) {
+        // Green to mint (very short saturated band ~0.07)
+        float t = (intensity - 0.85) / 0.07;
+        return mix(inkMint, inkGreen, t);
+    } else if (intensity > 0.3) {
+        // Mint to light mint (longer spread)
+        float t = (intensity - 0.3) / 0.55;
+        return mix(inkLightMint, inkMint, t);
     } else {
-        // Thin to white
-        float t = intensity / 0.33;
-        return mix(inkWhite, inkThin, t);
+        // Light mint to white
+        float t = intensity / 0.3;
+        return mix(inkWhite, inkLightMint, t);
     }
 }
 
