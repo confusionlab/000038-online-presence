@@ -189,6 +189,22 @@ export default class Sketch {
     }
   }
 
+  // Create a temporary trail sphere for stroke interpolation
+  createTrailSphere(position, scale) {
+    const trailSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.04, 16, 16),
+      this.dummyMaterial
+    );
+    trailSphere.position.copy(position);
+    trailSphere.scale.setScalar(scale);
+    this.scene.add(trailSphere);
+    
+    this.trailSpheres.push({
+      mesh: trailSphere,
+      createdAt: this.time
+    });
+  }
+
   mouseEvents(){
     this.raycastPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(100, 100), 
@@ -235,7 +251,7 @@ export default class Sketch {
     });
     
     this.dummy = new THREE.Mesh(
-      new THREE.SphereGeometry(0.000001, 32, 32),
+      new THREE.SphereGeometry(0.04, 32, 32),
       this.dummyMaterial
     )
     this.scene.add(this.dummy)
@@ -253,6 +269,11 @@ export default class Sketch {
     this.currentScale = 0;
     this.targetScale = 0;
     this.scaleSpeed = 0.12; // How fast scale animates (0-1)
+    
+    // Trail interpolation for continuous strokes
+    this.prevDummyPos = new THREE.Vector3();
+    this.dummyPosInitialized = false;
+    this.trailSpheres = [];
     
     window.addEventListener('mousemove', (e)=>{
       this.pointer.x = (e.clientX / this.width) * 2 - 1;
@@ -288,19 +309,40 @@ export default class Sketch {
       this.raycaster.setFromCamera( this.pointer, this.camera );
       const intersects = this.raycaster.intersectObjects( [this.raycastPlane] );
       if ( intersects.length > 0 ) {
-        this.dummy.position.copy(intersects[0].point)
+        const currentPos = intersects[0].point;
         
         // Compensate for perspective - scale based on distance from camera
-        const dist = this.camera.position.distanceTo(intersects[0].point);
+        const dist = this.camera.position.distanceTo(currentPos);
         const baseScale = dist / 2.0; // 2.0 is camera z position
         
         // Set target scale based on inking state
         if (this.isInking) {
-          this.targetScale = baseScale * 0.5;
+          this.targetScale = baseScale * 0.2;
           this.dummy.visible = true;
+          
+          // Interpolate trail spheres to fill gaps when moving fast
+          if (this.dummyPosInitialized) {
+            const moveDistance = this.prevDummyPos.distanceTo(currentPos);
+            // Step size is based on the sphere's visual size (geometry radius * scale)
+            const sphereRadius = 0.04 * this.currentScale;
+            const stepSize = sphereRadius * 0.5; // Overlap spheres for smooth stroke
+            
+            if (moveDistance > stepSize && stepSize > 0) {
+              const steps = Math.ceil(moveDistance / stepSize);
+              for (let i = 1; i < steps; i++) {
+                const t = i / steps;
+                const interpPos = this.prevDummyPos.clone().lerp(currentPos, t);
+                this.createTrailSphere(interpPos, this.currentScale);
+              }
+            }
+          }
         } else {
           this.targetScale = 0;
         }
+        
+        this.dummy.position.copy(currentPos);
+        this.prevDummyPos.copy(currentPos);
+        this.dummyPosInitialized = true;
       }
 
     })
@@ -461,6 +503,17 @@ export default class Sketch {
         this.scene.remove(stamp.mesh);
         stamp.mesh.geometry.dispose();
         stamp.mesh.material.dispose();
+        return false;
+      }
+      return true;
+    });
+    
+    // Cleanup trail spheres after one frame (they just need to be rendered to FBO once)
+    this.trailSpheres = this.trailSpheres.filter(trail => {
+      const age = this.time - trail.createdAt;
+      if (age > 0.1) { // Remove after ~2 frames
+        this.scene.remove(trail.mesh);
+        trail.mesh.geometry.dispose();
         return false;
       }
       return true;
