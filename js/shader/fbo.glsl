@@ -227,6 +227,8 @@ void main()	{
 	// Blend two noise patterns at different phases for smoother evolution
 	float inkNoise2 = fbm(noiseUV * 1.1 + cos(time * 0.018) * 0.4 + vec2(50.0), 4);
 	inkNoise = mix(inkNoise, inkNoise2, 0.5 + 0.5 * sin(time * 0.025));
+	// Boost contrast to make pattern more noticeable
+	inkNoise = clamp((inkNoise - 0.5) * 1.8 + 0.5, 0.0, 1.0);
 	float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
 	// Add slight random lightening based on noise and ink presence
 	vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.06;
