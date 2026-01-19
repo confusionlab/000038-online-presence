@@ -95,14 +95,33 @@ export default class Sketch {
       })
     )
     this.scene.add(this.dummy)
+    
+    // Speed tracking
+    this.prevPointer = new THREE.Vector2();
+    this.mouseSpeed = 0;
+    this.speedThreshold = 0.005; // Minimum speed to add ink
+    
     window.addEventListener('mousemove', (e)=>{
       this.pointer.x = (e.clientX / this.width) * 2 - 1;
       this.pointer.y = -(e.clientY / this.height) * 2 + 1;
 
+      // Calculate mouse speed
+      const dx = this.pointer.x - this.prevPointer.x;
+      const dy = this.pointer.y - this.prevPointer.y;
+      this.mouseSpeed = Math.sqrt(dx * dx + dy * dy);
+      
+      this.prevPointer.copy(this.pointer);
+
       this.raycaster.setFromCamera( this.pointer, this.camera );
       const intersects = this.raycaster.intersectObjects( [this.raycastPlane] );
       if ( intersects.length > 0 ) {
-        this.dummy.position.copy(intersects[0].point)
+        // Only show ink brush if moving fast enough
+        if (this.mouseSpeed > this.speedThreshold) {
+          this.dummy.position.copy(intersects[0].point)
+          this.dummy.visible = true;
+        } else {
+          this.dummy.visible = false;
+        }
       }
 
     })
