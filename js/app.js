@@ -10,7 +10,7 @@ import GUI from 'lil-gui';
 import gsap from "gsap";
 
 import t from '../ball.png?url'
-
+import stampImage from '../public/stamp.png?url'
 
 export default class Sketch {
   constructor(options) {
@@ -67,16 +67,88 @@ export default class Sketch {
     )
     // this.whiteScene.add(this.box)
 
-
+    // Stamp system
+    this.stamps = [];
+    this.stampTexture = null;
+    this.stampSize = 1.5; // Size of the stamp in world units (2.5x of original 0.4)
 
     this.isPlaying = true;
     this.setupPipeline()
+    this.loadStamp(); // Load the stamp texture
     this.mouseEvents()
     this.addObjects();
     this.resize();
     this.render();
     this.setupResize();
     // this.setUpSettings();
+  }
+
+  // Load a stamp from PNG or SVG
+  // The image should have WHITE areas where you want ink, and BLACK/transparent where you don't
+  loadStamp(url) {
+    const textureLoader = new THREE.TextureLoader();
+    
+    // Default to stamp.png
+    const stampUrl = url || stampImage;
+    
+    textureLoader.load(stampUrl, (texture) => {
+      this.stampTexture = texture;
+      this.stampTexture.minFilter = THREE.LinearFilter;
+      this.stampTexture.magFilter = THREE.LinearFilter;
+      console.log('Stamp loaded:', stampUrl);
+    });
+  }
+
+  // Place a stamp at the given position (in world coordinates)
+  placeStamp(position, size, rotation = 0) {
+    if (!this.stampTexture) {
+      console.warn('Stamp texture not loaded yet');
+      return;
+    }
+
+    const stampSize = size || this.stampSize;
+    
+    // Create stamp material - uses the texture with white = ink
+    const stampMaterial = new THREE.MeshBasicMaterial({
+      map: this.stampTexture,
+      transparent: true,
+      // For images where white = ink (dark background), use this:
+      // blending: THREE.AdditiveBlending,
+    });
+
+    const stampGeometry = new THREE.PlaneGeometry(stampSize, stampSize);
+    const stamp = new THREE.Mesh(stampGeometry, stampMaterial);
+    
+    stamp.position.copy(position);
+    stamp.rotation.z = rotation;
+    
+    // Track stamps for cleanup
+    this.stamps.push({
+      mesh: stamp,
+      createdAt: this.time,
+      duration: 0.5 // How many frames to show the stamp
+    });
+    
+    this.scene.add(stamp);
+    return stamp;
+  }
+
+  // Place stamp at screen coordinates (e.g., from mouse click)
+  placeStampAtScreen(screenX, screenY, size, rotation) {
+    const pointer = new THREE.Vector2(
+      (screenX / this.width) * 2 - 1,
+      -(screenY / this.height) * 2 + 1
+    );
+    
+    this.raycaster.setFromCamera(pointer, this.camera);
+    const intersects = this.raycaster.intersectObjects([this.raycastPlane]);
+    
+    if (intersects.length > 0) {
+      // Compensate for perspective
+      const dist = this.camera.position.distanceTo(intersects[0].point);
+      const scaledSize = (size || this.stampSize) * (dist / 2.0);
+      return this.placeStamp(intersects[0].point, scaledSize, rotation);
+    }
   }
 
   mouseEvents(){
@@ -187,6 +259,15 @@ export default class Sketch {
         }
       }
 
+    })
+
+    // Press spacebar to place stamp at center
+    window.addEventListener('keydown', (e)=>{
+      if (e.code === 'Space') {
+        e.preventDefault();
+        // Place stamp at center (0, 0, 0)
+        this.placeStamp(new THREE.Vector3(0, 0, 0), this.stampSize, 0);
+      }
     })
   }
 
@@ -303,6 +384,19 @@ export default class Sketch {
       this.dummy.visible = false;
     }
     this.dummy.scale.setScalar(this.currentScale);
+
+    // Cleanup stamps after they've been rendered for their duration
+    // We keep them visible for a few frames so the FBO shader can pick them up
+    this.stamps = this.stamps.filter(stamp => {
+      const age = this.time - stamp.createdAt;
+      if (age > stamp.duration) {
+        this.scene.remove(stamp.mesh);
+        stamp.mesh.geometry.dispose();
+        stamp.mesh.material.dispose();
+        return false;
+      }
+      return true;
+    });
     
     requestAnimationFrame(this.render.bind(this));
 
