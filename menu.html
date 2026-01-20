@@ -42,22 +42,23 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      z-index: 100;
+      z-index: 50;
       pointer-events: none;
     }
 
     #menu-frame {
-      width: min(1500px, 92vw);
+      width: 100vw;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       pointer-events: none;
+      padding-right: 40px;
     }
 
     #menu-header {
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-end;
       gap: 18px;
       opacity: 0;
       transform: translateY(30px);
@@ -65,7 +66,7 @@
     }
 
     #menu-header img {
-      width: min(520px, 60vw);
+      width: min(468px, 54vw);
       height: auto;
       display: block;
       filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
@@ -75,11 +76,13 @@
       width: 100%;
       height: 6px;
       background-image: url('/line.png');
-      background-repeat: repeat-x;
-      background-position: center;
-      background-size: auto 6px;
+      background-repeat: no-repeat;
+      background-position: left center;
+      background-size: 100% 6px;
       opacity: 0.7;
       transform: translateZ(0);
+      margin-left: 0;
+      padding-left: 0;
     }
 
     #menu-container {
@@ -105,6 +108,7 @@
       align-items: flex-start;
       gap: 12px;
       padding: 28px 0 22px 0;
+      padding-right: 0;
       cursor: pointer;
       pointer-events: auto;
       transition: opacity 0.25s ease, transform 0.25s ease;
@@ -117,16 +121,16 @@
     
     .menu-number {
       font-family: 'SpaceMono', monospace;
-      font-size: 13px;
+      font-size: 11.7px;
       color: #2a2a2a;
       letter-spacing: 0.02em;
-      margin-top: 10px;
+      margin-top: 9px;
       opacity: 0.85;
     }
     
     .menu-text {
       font-family: 'InterMod', sans-serif;
-      font-size: clamp(44px, 5vw, 56px);
+      font-size: clamp(39.6px, 4.5vw, 50.4px);
       color: #2a2a2a;
       letter-spacing: -0.02em;
       line-height: 1;
