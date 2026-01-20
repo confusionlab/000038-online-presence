@@ -140,8 +140,19 @@ void main()	{
 	) * aspect * secondDisp;
 	
 	// === REPELLENT/ATTRACTION MAP ===
+	// Animated turbulent displacement - underwater wavey effect
+	vec2 mapUV = vUv;
+	float turbulenceAmt = 0.015; // How much the map distorts (half)
+	float turbulenceSpeed = 0.06; // How fast it animates
+	// Two layers of turbulence for more organic movement
+	mapUV.x += (fbm(vUv * 1.8 + time * turbulenceSpeed, 3) - 0.5) * turbulenceAmt;
+	mapUV.y += (fbm(vUv * 1.8 + time * turbulenceSpeed * 0.8 + 100.0, 3) - 0.5) * turbulenceAmt;
+	// Second slower, larger wave (half)
+	mapUV.x += sin(vUv.y * 4.0 + time * 0.04) * 0.008;
+	mapUV.y += sin(vUv.x * 4.0 + time * 0.05) * 0.008;
+	
 	// Sample the repel map: 0 = black (repel), 0.5 = grey (neutral), 1 = white (attract)
-	float repelHere = texture2D(tRepelMap, vUv).r;
+	float repelHere = texture2D(tRepelMap, mapUV).r;
 	
 	// DISABLED: Gradient-based flow, edge detection, edge barrier
 	float edgeFactor = 0.0;
