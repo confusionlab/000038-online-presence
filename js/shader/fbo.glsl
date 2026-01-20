@@ -194,10 +194,10 @@ void main()	{
 	float decayMultiplier = 15.0 - repelHere * 14.8;
 	float spreadIntensity = floodIntensity * (1.0 - 0.007 * decayMultiplier);
 	
-	// Pitch black = no propagation at all
-	if (repelHere < 0.01) {
-		spreadIntensity = 0.0;
-	}
+	// Smooth exponential falloff: exactly 0 at black, gradually approaches 1
+	// At 0: factor = 0, at 0.1: ~0.86, at 0.2: ~0.98
+	float propagationFactor = 1.0 - exp(-repelHere * 20.0);
+	spreadIntensity *= propagationFactor;
 	
 	// Blend spread with previous
 	float waterIntensity = mix(prevIntensity, spreadIntensity, 0.75);
