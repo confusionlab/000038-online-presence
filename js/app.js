@@ -13,6 +13,7 @@ import t from '../ball.png?url'
 import stampImage from '../public/stamp.png?url'
 import introVideo from '../public/intro.webm?url'
 import mapImage from '../public/map.png?url'
+import paperTexture from '../public/PaperTextureSeamless.png?url'
 
 export default class Sketch {
   constructor(options) {
@@ -106,9 +107,9 @@ export default class Sketch {
     const distance = 2; // Camera z position
     const visibleHeight = 2 * Math.tan(fov / 2) * distance;
     
-    // Convert world units to pixels
-    const logoScreenHeight = (this.stampSize / visibleHeight) * this.height;
-    const logoScreenWidth = (this.stampSize / visibleHeight) * this.height; // Keep square like stamp
+    // Convert world units to pixels - 2x size
+    const logoScreenHeight = (this.stampSize / visibleHeight) * this.height * 3.2;
+    const logoScreenWidth = (this.stampSize / visibleHeight) * this.height * 3.2; // Keep square like stamp
     
     // Create HTML video element for the intro
     this.logoElement = document.createElement('video');
@@ -141,6 +142,28 @@ export default class Sketch {
     
     this.container.appendChild(this.logoElement);
     console.log('Intro video loaded and displayed');
+    
+    // Add paper texture overlay on top of everything
+    this.addPaperOverlay();
+  }
+  
+  // Add paper texture overlay on top of everything
+  addPaperOverlay() {
+    this.paperOverlay = document.createElement('div');
+    this.paperOverlay.style.cssText = `
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url(${paperTexture});
+      background-repeat: repeat;
+      pointer-events: none;
+      z-index: 1000;
+      mix-blend-mode: multiply;
+      opacity: 0.5;
+    `;
+    this.container.appendChild(this.paperOverlay);
   }
 
   // Load a stamp from PNG or SVG
