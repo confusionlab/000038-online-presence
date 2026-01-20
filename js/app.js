@@ -255,6 +255,60 @@ export default class Sketch {
     }
   }
 
+  // Place a rectangle stamp at screen coordinates with specific pixel dimensions
+  // Useful for matching UI element positions exactly
+  // If persistent=true, the stamp won't auto-cleanup (call removeRect to remove it)
+  placeRectAtScreenBounds(left, top, width, height, persistent = false) {
+    // Calculate the camera's visible area at z=0
+    const fov = 70 * Math.PI / 180;
+    const distance = 2; // Camera z position
+    const visibleHeight = 2 * Math.tan(fov / 2) * distance;
+    const visibleWidth = visibleHeight * (this.width / this.height);
+    
+    // Convert screen pixels to world units
+    const worldWidth = (width / this.width) * visibleWidth;
+    const worldHeight = (height / this.height) * visibleHeight;
+    
+    // Convert screen position to world position (center of rect)
+    const centerX = left + width / 2;
+    const centerY = top + height / 2;
+    const worldX = ((centerX / this.width) - 0.5) * visibleWidth;
+    const worldY = -((centerY / this.height) - 0.5) * visibleHeight;
+    
+    // Create a lighter rectangle material (85% of white = light gray)
+    const rectMaterial = new THREE.MeshBasicMaterial({
+      color: 0xd9d9d9,
+      transparent: false,
+    });
+
+    const rectGeometry = new THREE.PlaneGeometry(worldWidth, worldHeight);
+    const rect = new THREE.Mesh(rectGeometry, rectMaterial);
+    
+    rect.position.set(worldX, worldY, 0);
+    
+    this.scene.add(rect);
+    
+    // Only track for auto-cleanup if not persistent
+    if (!persistent) {
+      this.stamps.push({
+        mesh: rect,
+        createdAt: this.time,
+        duration: 0.5
+      });
+    }
+    
+    return rect;
+  }
+
+  // Remove a rectangle stamp from the scene
+  removeRect(rect) {
+    if (rect) {
+      this.scene.remove(rect);
+      rect.geometry.dispose();
+      rect.material.dispose();
+    }
+  }
+
   // Create a temporary trail sphere for stroke interpolation
   createTrailSphere(position, scale) {
     const trailSphere = new THREE.Mesh(

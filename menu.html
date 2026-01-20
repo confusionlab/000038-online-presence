@@ -113,6 +113,12 @@
       padding-right: 0;
       cursor: pointer;
       pointer-events: auto;
+      transition: color 0.4s ease;
+    }
+    
+    .menu-row:hover .menu-number,
+    .menu-row:hover .menu-text {
+      color: #E2EAE5;
     }
     
     /* Prevent dragging and selecting for the simulation logo */
@@ -136,6 +142,7 @@
       letter-spacing: 0.02em;
       margin-top: 6.3px;
       opacity: 0.85;
+      transition: color 0.4s ease;
     }
     
     .menu-text {
@@ -144,6 +151,7 @@
       color: #2a2a2a;
       letter-spacing: -0.02em;
       line-height: 1;
+      transition: color 0.4s ease;
       font-weight: 500;
     }
   </style>
@@ -203,15 +211,47 @@
     
     const menuHeader = document.getElementById('menu-header');
     const menuItems = document.querySelectorAll('.menu-item');
+    const menuRows = document.querySelectorAll('.menu-row');
     let menuVisible = false;
     
     // Wait for sketch to be initialized and logo to be created
     const waitForSketch = () => {
       if (window.sketch && window.sketch.logoElement) {
         setupMenuAnimation();
+        setupRowHoverStamps();
       } else {
         setTimeout(waitForSketch, 100);
       }
+    };
+    
+    // Setup hover listeners for menu rows to stamp rectangles
+    const setupRowHoverStamps = () => {
+      menuRows.forEach((row) => {
+        let currentHoverStamp = null;
+        
+        row.addEventListener('mouseenter', () => {
+          if (!menuVisible || !window.sketch) return;
+          
+          // Get the bounding rect of the row
+          const bounds = row.getBoundingClientRect();
+          
+          // Create a persistent stamp matching the row's position
+          currentHoverStamp = window.sketch.placeRectAtScreenBounds(
+            bounds.left,
+            bounds.top,
+            bounds.width,
+            bounds.height,
+            true // persistent - stays until we remove it
+          );
+        });
+        
+        row.addEventListener('mouseleave', () => {
+          if (currentHoverStamp && window.sketch) {
+            window.sketch.removeRect(currentHoverStamp);
+            currentHoverStamp = null;
+          }
+        });
+      });
     };
     
     const setupMenuAnimation = () => {
