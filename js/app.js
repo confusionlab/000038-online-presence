@@ -517,9 +517,9 @@ export default class Sketch {
           // Animate map influence from 0 to 1 over 2 seconds, after 2 second delay
           gsap.to(this, {
             mapInfluence: 1.0,
-            duration: 6.0,
-            delay: 1.0,
-            ease: "power2.out"
+            duration: 2.0,
+            delay: 0.4,
+            ease: "power2.inOut"
           });
           
           console.log('Logo clicked - ink enabled!');

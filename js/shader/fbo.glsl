@@ -142,26 +142,21 @@ void main()	{
 	) * aspect * secondDisp;
 	
 	// === REPELLENT/ATTRACTION MAP ===
-	// Cover/crop: scale and center to preserve aspect ratio
+	// Cover/crop: scale texture to fill screen while preserving aspect ratio (like CSS background-size: cover)
 	float screenAspect = resolution.x / resolution.y;
-	float scaleX, scaleY, offsetX, offsetY;
+	vec2 mapUV = vUv;
 	
 	if (screenAspect > mapTextureAspectRatio) {
-		// Screen is wider - scale vertically to cover
-		scaleY = screenAspect / mapTextureAspectRatio;
-		scaleX = 1.0;
-		offsetX = 0.0;
-		offsetY = (scaleY - 1.0) * 0.5;
+		// Screen is wider than texture - match widths, crop top/bottom
+		// We sample a smaller vertical range of the texture (centered)
+		float scale = mapTextureAspectRatio / screenAspect;
+		mapUV.y = (vUv.y - 0.5) * scale + 0.5;
 	} else {
-		// Texture is wider - scale horizontally to cover
-		scaleX = mapTextureAspectRatio / screenAspect;
-		scaleY = 1.0;
-		offsetX = (scaleX - 1.0) * 0.5;
-		offsetY = 0.0;
+		// Texture is wider than screen - match heights, crop left/right
+		// We sample a smaller horizontal range of the texture (centered)
+		float scale = screenAspect / mapTextureAspectRatio;
+		mapUV.x = (vUv.x - 0.5) * scale + 0.5;
 	}
-	
-	// Apply cover transform: scale and center
-	vec2 mapUV = (vUv - vec2(0.5)) * vec2(scaleX, scaleY) + vec2(0.5) + vec2(offsetX, offsetY);
 	
 	// Animated turbulent displacement - underwater wavey effect
 	float turbulenceAmt = 0.015; // How much the map distorts (half)
