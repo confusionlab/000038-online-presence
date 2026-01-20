@@ -11,7 +11,7 @@ import gsap from "gsap";
 
 import t from '../ball.png?url'
 import stampImage from '../public/stamp.png?url'
-import logoImage from '../public/logo.png?url'
+import introVideo from '../public/intro.webm?url'
 import mapImage from '../public/map.png?url'
 
 export default class Sketch {
@@ -98,7 +98,7 @@ export default class Sketch {
     // this.setUpSettings();
   }
 
-  // Load and display the logo at center as HTML overlay
+  // Load and display the intro video at center as HTML overlay
   loadLogo() {
     // Calculate the screen size to match the stamp's world size
     // Camera FOV is 70 degrees, positioned at z=2, stamp at z=0
@@ -110,9 +110,12 @@ export default class Sketch {
     const logoScreenHeight = (this.stampSize / visibleHeight) * this.height;
     const logoScreenWidth = (this.stampSize / visibleHeight) * this.height; // Keep square like stamp
     
-    // Create HTML image element for the logo
-    this.logoElement = document.createElement('img');
-    this.logoElement.src = logoImage;
+    // Create HTML video element for the intro
+    this.logoElement = document.createElement('video');
+    this.logoElement.src = introVideo;
+    this.logoElement.muted = true; // Muted to allow autoplay
+    this.logoElement.playsInline = true;
+    this.logoElement.loop = false; // Play once only
     this.logoElement.style.cssText = `
       position: absolute;
       top: 50%;
@@ -126,8 +129,18 @@ export default class Sketch {
       z-index: 100;
     `;
     
+    // Play video once loaded, pause at end
+    this.logoElement.addEventListener('loadeddata', () => {
+      this.logoElement.play();
+    });
+    
+    // Pause when video ends (stays on last frame)
+    this.logoElement.addEventListener('ended', () => {
+      this.logoElement.pause();
+    });
+    
     this.container.appendChild(this.logoElement);
-    console.log('Logo loaded and displayed');
+    console.log('Intro video loaded and displayed');
   }
 
   // Load a stamp from PNG or SVG
