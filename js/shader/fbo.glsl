@@ -6,6 +6,7 @@ uniform sampler2D tRepelMap;  // Repellent/attraction map: black=repel, grey=neu
 uniform float repelStrength;   // How strong the repel/attract force is
 uniform float edgeStrength;    // How strong the edge darkening effect is (0-2, default 1)
 uniform float mapInfluence;    // How much the map affects the simulation (0-1, animated)
+uniform float mapTextureAspectRatio; // Aspect ratio of the map texture (width/height)
 uniform vec4 resolution;
 varying vec2 vUv;
 varying vec3 vPosition;
@@ -141,8 +142,28 @@ void main()	{
 	) * aspect * secondDisp;
 	
 	// === REPELLENT/ATTRACTION MAP ===
+	// Cover/crop: scale and center to preserve aspect ratio
+	float screenAspect = resolution.x / resolution.y;
+	float scaleX, scaleY, offsetX, offsetY;
+	
+	if (screenAspect > mapTextureAspectRatio) {
+		// Screen is wider - scale vertically to cover
+		scaleY = screenAspect / mapTextureAspectRatio;
+		scaleX = 1.0;
+		offsetX = 0.0;
+		offsetY = (scaleY - 1.0) * 0.5;
+	} else {
+		// Texture is wider - scale horizontally to cover
+		scaleX = mapTextureAspectRatio / screenAspect;
+		scaleY = 1.0;
+		offsetX = (scaleX - 1.0) * 0.5;
+		offsetY = 0.0;
+	}
+	
+	// Apply cover transform: scale and center
+	vec2 mapUV = (vUv - vec2(0.5)) * vec2(scaleX, scaleY) + vec2(0.5) + vec2(offsetX, offsetY);
+	
 	// Animated turbulent displacement - underwater wavey effect
-	vec2 mapUV = vUv;
 	float turbulenceAmt = 0.015; // How much the map distorts (half)
 	float turbulenceSpeed = 0.06; // How fast it animates
 	// Two layers of turbulence for more organic movement

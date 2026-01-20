@@ -174,9 +174,13 @@ export default class Sketch {
       this.repelMapTexture.wrapS = THREE.ClampToEdgeWrapping;
       this.repelMapTexture.wrapT = THREE.ClampToEdgeWrapping;
       
+      // Calculate aspect ratio for cover/crop
+      const mapAspectRatio = texture.image ? texture.image.width / texture.image.height : 1.0;
+      
       // Update the shader uniform
       if (this.fboMaterial) {
         this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
+        this.fboMaterial.uniforms.mapTextureAspectRatio.value = mapAspectRatio;
       }
       console.log('Repel map loaded:', url);
     });
@@ -541,6 +545,7 @@ export default class Sketch {
         repelStrength: { value: this.repelStrength },
         edgeStrength: { value: this.edgeStrength },
         mapInfluence: { value: this.mapInfluence },
+        mapTextureAspectRatio: { value: 1.0 },
         resolution: { value: new THREE.Vector4(this.width,this.height,1,1) },
       },
       vertexShader: vertex,
