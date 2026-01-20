@@ -83,6 +83,7 @@ export default class Sketch {
     this.repelMapTexture = null;
     this.repelStrength = 1.0; // How strong the repel/attract effect is
     this.edgeStrength = 1.0;  // How strong the edge darkening effect is (cauliflower edges)
+    this.mapInfluence = 0.0;  // Animated influence of the map (0-1)
 
     this.isPlaying = true;
     this.setupPipeline()
@@ -424,6 +425,15 @@ export default class Sketch {
           
           // Enable ink for mouse hover
           this.inkEnabled = true;
+          
+          // Animate map influence from 0 to 1 over 2 seconds, after 2 second delay
+          gsap.to(this, {
+            mapInfluence: 1.0,
+            duration: 6.0,
+            delay: 3.0,
+            ease: "power2.out"
+          });
+          
           console.log('Logo clicked - ink enabled!');
         });
       } else {
@@ -530,6 +540,7 @@ export default class Sketch {
         tRepelMap: { value: this.repelMapTexture },
         repelStrength: { value: this.repelStrength },
         edgeStrength: { value: this.edgeStrength },
+        mapInfluence: { value: this.mapInfluence },
         resolution: { value: new THREE.Vector4(this.width,this.height,1,1) },
       },
       vertexShader: vertex,
@@ -603,6 +614,7 @@ export default class Sketch {
     this.fboMaterial.uniforms.tDiffuse.value = this.sourceTarget.texture;
     this.fboMaterial.uniforms.tPrev.value = this.targetA.texture;
     this.fboMaterial.uniforms.time.value = this.time;
+    this.fboMaterial.uniforms.mapInfluence.value = this.mapInfluence;
 
 
     // final OUTPUT

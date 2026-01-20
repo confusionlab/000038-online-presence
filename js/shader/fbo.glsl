@@ -5,6 +5,7 @@ uniform sampler2D tPrev;
 uniform sampler2D tRepelMap;  // Repellent/attraction map: black=repel, grey=neutral, white=attract
 uniform float repelStrength;   // How strong the repel/attract force is
 uniform float edgeStrength;    // How strong the edge darkening effect is (0-2, default 1)
+uniform float mapInfluence;    // How much the map affects the simulation (0-1, animated)
 uniform vec4 resolution;
 varying vec2 vUv;
 varying vec3 vPosition;
@@ -202,12 +203,16 @@ void main()	{
 	// Spread using max intensity with exponential map-controlled reduction
 	// Pitch black (0) = complete barrier, white (1) = 0.2x thinning
 	// Exponential curve: 15.0 at black → 0.2 at white
-	float decayMultiplier = 15.0 * exp(-4.3 * repelHere);
+	float decayMultiplierRaw = 15.0 * exp(-4.3 * repelHere);
+	// Lerp toward neutral (1.0) when mapInfluence is 0
+	float decayMultiplier = mix(1.0, decayMultiplierRaw, mapInfluence);
 	float spreadIntensity = floodIntensity * (1.0 - 0.007 * decayMultiplier);
 	
 	// Smooth exponential falloff for black side: exactly 0 at black, gradually approaches 1
 	// At 0: factor = 0, at 0.1: ~0.86, at 0.2: ~0.98
-	float propagationFactor = 1.0 - exp(-repelHere * 20.0);
+	float propagationFactorRaw = 1.0 - exp(-repelHere * 20.0);
+	// Lerp toward full propagation (1.0) when mapInfluence is 0
+	float propagationFactor = mix(1.0, propagationFactorRaw, mapInfluence);
 	spreadIntensity *= propagationFactor;
 	
 	// Blend spread with previous
