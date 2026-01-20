@@ -23,12 +23,43 @@
       margin: 0;
       padding: 0;
       box-sizing: border-box;
+      cursor: none !important;
     }
     
     body {
       width: 100vw;
       height: 100vh;
       overflow: hidden;
+      cursor: none !important;
+    }
+    
+    html {
+      cursor: none !important;
+    }
+    
+    canvas {
+      cursor: none !important;
+    }
+    
+    #container {
+      cursor: none !important;
+    }
+    
+    #container * {
+      cursor: none !important;
+    }
+    
+    /* Custom cursor */
+    #custom-cursor {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      background-color: #1C2B1F;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease;
     }
     
     /* Menu overlay */
@@ -110,7 +141,7 @@
       align-items: flex-start;
       padding: 13px 0 13px 0;
       padding-right: 0;
-      cursor: pointer;
+      cursor: none !important;
       pointer-events: auto;
       transition: color 0.4s ease;
     }
@@ -138,6 +169,7 @@
       -o-user-drag: none;
       user-drag: none;
       pointer-events: auto;
+      cursor: none !important;
     }
     
     .menu-number {
@@ -162,6 +194,9 @@
   </style>
 </head>
 <body>
+  <!-- Custom cursor -->
+  <div id="custom-cursor"></div>
+  
   <!-- Watercolor simulation background -->
   <div id="container"></div>
   <div id="paper-texture"></div>
@@ -225,7 +260,14 @@
     const menuHeader = document.getElementById('menu-header');
     const menuItems = document.querySelectorAll('.menu-item');
     const menuRows = document.querySelectorAll('.menu-row');
+    const customCursor = document.getElementById('custom-cursor');
     let menuVisible = false;
+    
+    // Custom cursor tracking
+    document.addEventListener('mousemove', (e) => {
+      customCursor.style.left = e.clientX + 'px';
+      customCursor.style.top = e.clientY + 'px';
+    });
     
     // Wait for sketch to be initialized and logo to be created
     const waitForSketch = () => {

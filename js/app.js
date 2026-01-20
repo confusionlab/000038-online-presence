@@ -121,7 +121,7 @@ export default class Sketch {
       width: ${logoScreenWidth}px;
       height: ${logoScreenHeight}px;
       object-fit: contain;
-      cursor: pointer;
+      cursor: none;
       pointer-events: auto;
       z-index: 100;
     `;
