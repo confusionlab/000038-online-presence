@@ -518,7 +518,7 @@ export default class Sketch {
           gsap.to(this, {
             mapInfluence: 1.0,
             duration: 6.0,
-            delay: 3.0,
+            delay: 1.0,
             ease: "power2.out"
           });
           
