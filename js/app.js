@@ -255,10 +255,30 @@ export default class Sketch {
     }
   }
 
-  // Place a rectangle stamp at screen coordinates with specific pixel dimensions
+  // Create a rounded rectangle shape
+  createRoundedRectShape(width, height, radius) {
+    const shape = new THREE.Shape();
+    const x = -width / 2;
+    const y = -height / 2;
+    const r = Math.min(radius, width / 2, height / 2);
+    
+    shape.moveTo(x + r, y);
+    shape.lineTo(x + width - r, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + r);
+    shape.lineTo(x + width, y + height - r);
+    shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    shape.lineTo(x + r, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - r);
+    shape.lineTo(x, y + r);
+    shape.quadraticCurveTo(x, y, x + r, y);
+    
+    return shape;
+  }
+
+  // Place a rounded rectangle stamp at screen coordinates with specific pixel dimensions
   // Useful for matching UI element positions exactly
   // If persistent=true, the stamp won't auto-cleanup (call removeRect to remove it)
-  placeRectAtScreenBounds(left, top, width, height, persistent = false) {
+  placeRectAtScreenBounds(left, top, width, height, persistent = false, borderRadius = 0) {
     // Calculate the camera's visible area at z=0
     const fov = 70 * Math.PI / 180;
     const distance = 2; // Camera z position
@@ -268,6 +288,7 @@ export default class Sketch {
     // Convert screen pixels to world units
     const worldWidth = (width / this.width) * visibleWidth;
     const worldHeight = (height / this.height) * visibleHeight;
+    const worldRadius = (borderRadius / this.height) * visibleHeight;
     
     // Convert screen position to world position (center of rect)
     const centerX = left + width / 2;
@@ -279,9 +300,18 @@ export default class Sketch {
     const rectMaterial = new THREE.MeshBasicMaterial({
       color: 0xd9d9d9,
       transparent: false,
+      side: THREE.DoubleSide,
     });
 
-    const rectGeometry = new THREE.PlaneGeometry(worldWidth, worldHeight);
+    let rectGeometry;
+    if (borderRadius > 0) {
+      // Create rounded rectangle
+      const shape = this.createRoundedRectShape(worldWidth, worldHeight, worldRadius);
+      rectGeometry = new THREE.ShapeGeometry(shape);
+    } else {
+      rectGeometry = new THREE.PlaneGeometry(worldWidth, worldHeight);
+    }
+    
     const rect = new THREE.Mesh(rectGeometry, rectMaterial);
     
     rect.position.set(worldX, worldY, 0);

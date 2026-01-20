@@ -108,12 +108,17 @@
       display: flex;
       justify-content: flex-end;
       align-items: flex-start;
-      gap: 12px;
       padding: 13px 0 13px 0;
       padding-right: 0;
       cursor: pointer;
       pointer-events: auto;
       transition: color 0.4s ease;
+    }
+    
+    .menu-row-content {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 12px;
     }
     
     .menu-row:hover .menu-number,
@@ -172,32 +177,40 @@
       <div id="menu-container">
         <div class="menu-item" data-index="0">
           <div class="menu-row">
-            <span class="menu-number">(01)</span>
-            <span class="menu-text">Manifesto</span>
+            <span class="menu-row-content">
+              <span class="menu-number">(01)</span>
+              <span class="menu-text">Manifesto</span>
+            </span>
           </div>
           <div class="divider" aria-hidden="true"></div>
         </div>
         
         <div class="menu-item" data-index="1">
           <div class="menu-row">
-            <span class="menu-number">(02)</span>
-            <span class="menu-text">Experiments</span>
+            <span class="menu-row-content">
+              <span class="menu-number">(02)</span>
+              <span class="menu-text">Experiments</span>
+            </span>
           </div>
           <div class="divider" aria-hidden="true"></div>
         </div>
         
         <div class="menu-item" data-index="2">
           <div class="menu-row">
-            <span class="menu-number">(03)</span>
-            <span class="menu-text">Projects</span>
+            <span class="menu-row-content">
+              <span class="menu-number">(03)</span>
+              <span class="menu-text">Projects</span>
+            </span>
           </div>
           <div class="divider" aria-hidden="true"></div>
         </div>
         
         <div class="menu-item" data-index="3">
           <div class="menu-row">
-            <span class="menu-number">(04)</span>
-            <span class="menu-text">Collaborate</span>
+            <span class="menu-row-content">
+              <span class="menu-number">(04)</span>
+              <span class="menu-text">Collaborate</span>
+            </span>
           </div>
           <div class="divider" aria-hidden="true"></div>
         </div>
@@ -224,24 +237,30 @@
       }
     };
     
-    // Setup hover listeners for menu rows to stamp rectangles
+    // Setup hover listeners for menu rows to stamp rounded rectangles
     const setupRowHoverStamps = () => {
       menuRows.forEach((row) => {
         let currentHoverStamp = null;
+        const content = row.querySelector('.menu-row-content');
         
         row.addEventListener('mouseenter', () => {
-          if (!menuVisible || !window.sketch) return;
+          if (!menuVisible || !window.sketch || !content) return;
           
-          // Get the bounding rect of the row
-          const bounds = row.getBoundingClientRect();
+          // Get the bounding rect of just the text content
+          const bounds = content.getBoundingClientRect();
           
-          // Create a persistent stamp matching the row's position
+          // Add some padding around the text
+          const padding = 12;
+          const borderRadius = 50;
+          
+          // Create a persistent rounded stamp matching the text content
           currentHoverStamp = window.sketch.placeRectAtScreenBounds(
-            bounds.left,
-            bounds.top,
-            bounds.width,
-            bounds.height,
-            true // persistent - stays until we remove it
+            bounds.left - padding,
+            bounds.top - padding,
+            bounds.width + padding * 2,
+            bounds.height + padding * 2,
+            true, // persistent - stays until we remove it
+            borderRadius
           );
         });
         
