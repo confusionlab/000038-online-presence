@@ -12,6 +12,7 @@ import gsap from "gsap";
 import t from '../ball.png?url'
 import stampImage from '../public/stamp.png?url'
 import logoImage from '../public/logo.png?url'
+import mapImage from '../public/map.png?url'
 
 export default class Sketch {
   constructor(options) {
@@ -77,9 +78,16 @@ export default class Sketch {
     this.inkEnabled = false;
     this.logoElement = null;
 
+    // Repellent/Attraction map system
+    // Black = repel ink, Grey = neutral, White = attract ink
+    this.repelMapTexture = null;
+    this.repelStrength = 1.0; // How strong the repel/attract effect is
+    this.edgeStrength = 1.0;  // How strong the edge darkening effect is (cauliflower edges)
+
     this.isPlaying = true;
     this.setupPipeline()
     this.loadStamp(); // Load the stamp texture
+    this.loadRepelMap(mapImage); // Load the repellent/attraction map
     this.loadLogo(); // Load and display the logo
     this.mouseEvents()
     this.addObjects();
@@ -135,6 +143,59 @@ export default class Sketch {
       this.stampTexture.magFilter = THREE.LinearFilter;
       console.log('Stamp loaded:', stampUrl);
     });
+  }
+
+  // Create a neutral grey repellent map (no effect)
+  createNeutralRepelMap() {
+    const size = 64;
+    const data = new Uint8Array(size * size * 4);
+    // Fill with grey (128 = 0.5 normalized = neutral)
+    for (let i = 0; i < size * size; i++) {
+      data[i * 4 + 0] = 128; // R
+      data[i * 4 + 1] = 128; // G
+      data[i * 4 + 2] = 128; // B
+      data[i * 4 + 3] = 255; // A
+    }
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  // Load a repellent/attraction map from an image
+  // Black (0) = repel ink, Grey (128) = neutral, White (255) = attract ink
+  loadRepelMap(url) {
+    const textureLoader = new THREE.TextureLoader();
+    
+    textureLoader.load(url, (texture) => {
+      this.repelMapTexture = texture;
+      this.repelMapTexture.minFilter = THREE.LinearFilter;
+      this.repelMapTexture.magFilter = THREE.LinearFilter;
+      this.repelMapTexture.wrapS = THREE.ClampToEdgeWrapping;
+      this.repelMapTexture.wrapT = THREE.ClampToEdgeWrapping;
+      
+      // Update the shader uniform
+      if (this.fboMaterial) {
+        this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
+      }
+      console.log('Repel map loaded:', url);
+    });
+  }
+
+  // Set the repel/attract strength (0 = no effect, 1 = normal, higher = stronger)
+  setRepelStrength(strength) {
+    this.repelStrength = strength;
+    if (this.fboMaterial) {
+      this.fboMaterial.uniforms.repelStrength.value = strength;
+    }
+  }
+
+  // Set the edge darkening strength (0 = no edge darkening, 1 = normal, 2+ = very dark edges)
+  // This controls the "cauliflower edge" effect where pigment accumulates at boundaries
+  setEdgeStrength(strength) {
+    this.edgeStrength = strength;
+    if (this.fboMaterial) {
+      this.fboMaterial.uniforms.edgeStrength.value = strength;
+    }
   }
 
   // Place a stamp at the given position (in world coordinates)
@@ -453,7 +514,10 @@ export default class Sketch {
     this.renderer.setRenderTarget(this.whiteTarget);
     this.renderer.render(this.whiteScene, this.camera);
 
-
+    // Create default neutral repel map if none loaded
+    if (!this.repelMapTexture) {
+      this.repelMapTexture = this.createNeutralRepelMap();
+    }
     
 
     this.fboScene = new THREE.Scene();
@@ -463,6 +527,9 @@ export default class Sketch {
         time: { value: 0 },
         tDiffuse: { value: null },
         tPrev: { value: this.whiteTarget.texture },
+        tRepelMap: { value: this.repelMapTexture },
+        repelStrength: { value: this.repelStrength },
+        edgeStrength: { value: this.edgeStrength },
         resolution: { value: new THREE.Vector4(this.width,this.height,1,1) },
       },
       vertexShader: vertex,
@@ -562,6 +629,9 @@ export default class Sketch {
   }
 }
 
-new Sketch({
+const sketch = new Sketch({
   dom: document.getElementById("container")
 });
+
+// Expose globally for console access
+window.sketch = sketch;

@@ -2,6 +2,9 @@ uniform float time;
 uniform float progress;
 uniform sampler2D tDiffuse;
 uniform sampler2D tPrev;
+uniform sampler2D tRepelMap;  // Repellent/attraction map: black=repel, grey=neutral, white=attract
+uniform float repelStrength;   // How strong the repel/attract force is
+uniform float edgeStrength;    // How strong the edge darkening effect is (0-2, default 1)
 uniform vec4 resolution;
 varying vec2 vUv;
 varying vec3 vPosition;
@@ -136,6 +139,55 @@ void main()	{
 		fbm(vUv * 28.0 + vec2(0.0, time * 0.018), 3)
 	) * aspect * secondDisp;
 	
+	// === REPELLENT/ATTRACTION MAP ===
+	// Sample the repel map: 0 = black (repel), 0.5 = grey (neutral), 1 = white (attract)
+	float repelHere = texture2D(tRepelMap, vUv).r;
+	
+	// Calculate gradient of repel map (points from black toward white = toward attraction)
+	float repelGradStep = 0.01;
+	float repelLeft = texture2D(tRepelMap, vUv - vec2(repelGradStep, 0.0)).r;
+	float repelRight = texture2D(tRepelMap, vUv + vec2(repelGradStep, 0.0)).r;
+	float repelDown = texture2D(tRepelMap, vUv - vec2(0.0, repelGradStep)).r;
+	float repelUp = texture2D(tRepelMap, vUv + vec2(0.0, repelGradStep)).r;
+	
+	// Gradient points toward white (attraction), away from black (repulsion)
+	vec2 repelGradient = vec2(repelRight - repelLeft, repelUp - repelDown);
+	
+	// === EDGE DETECTION ===
+	// The magnitude of the gradient tells us how sharp the transition is
+	// High gradient = edge zone where watercolor hard edges form
+	float edgeGradientMag = length(repelGradient);
+	
+	// Normalize to 0-1 range (gradient typically 0-0.5 for sharp edges)
+	// Sharp transitions in the map create values close to 1
+	float edgeFactor = clamp(edgeGradientMag * 5.0, 0.0, 1.0);
+	
+	// Smooth the edge factor with a curve for more natural falloff
+	edgeFactor = smoothstep(0.1, 0.8, edgeFactor);
+	
+	// Convert map value to force multiplier: 
+	// black (0) = -1 (repel), grey (0.5) = 0 (neutral), white (1) = +1 (attract)
+	float repelForce = (repelHere - 0.5) * 2.0;
+	
+	// Add gradient-based force to displacement
+	// Positive repelStrength: ink flows toward white areas
+	// The gradient naturally points toward higher values (white/attraction)
+	vec2 repelDisp = repelGradient * repelStrength * aspect * 0.02;
+	disp += repelDisp;
+	
+	// Scale down displacement in repellent (black) areas - creates harder barrier
+	// repelHere: 0=black, 0.5=grey, 1=white
+	// We want: black=reduced spread, grey=normal, white=enhanced spread
+	float spreadMultiplier = 0.3 + repelHere * 1.4; // Range: 0.3 (black) to 1.7 (white)
+	
+	// === EDGE BARRIER ===
+	// At edges, dramatically reduce spread - ink accumulates instead of passing through
+	// This creates the hard line effect
+	float edgeBarrier = 1.0 - edgeFactor * 0.95; // At full edge: only 5% spread
+	spreadMultiplier *= edgeBarrier;
+	
+	disp *= spreadMultiplier;
+	
 	// Per-sample noise variation to break up banding - slower animation
 	float n1 = fbm(vUv * 45.0 + time * 0.035, 2);
 	float n2 = fbm(vUv * 52.0 - time * 0.028, 2);
@@ -184,6 +236,25 @@ void main()	{
 	
 	// Add new ink where brush is drawing
 	float newIntensity = max(waterIntensity, color.r);
+	
+	// === EDGE DARKENING (Cauliflower Edge Effect) ===
+	// At edges where ink has accumulated, darken the intensity
+	// This simulates pigment migration to the boundary as water evaporates
+	
+	// Only apply edge darkening when ink is ARRIVING at the edge (new flow)
+	// Not when ink is just sitting there - otherwise it accumulates forever
+	float incomingInk = max(0.0, spreadIntensity - prevIntensity);
+	
+	// Check if ink is approaching from the "wet" side (white side of the map)
+	// We want darkening on the wet side of the boundary, not the dry side
+	float isWetSide = smoothstep(0.3, 0.7, repelHere); // 1 on white side, 0 on black side
+	
+	// Edge darkening only happens when new ink arrives at an edge
+	float edgeArrival = incomingInk * edgeFactor * isWetSide;
+	
+	// Boost intensity at edges (darken the ink) - only for arriving ink
+	float edgeDarkening = edgeArrival * edgeStrength * 1.5;
+	newIntensity = min(1.0, newIntensity + edgeDarkening);
 	
 	// Output grayscale base to preserve intensity in feedback loop
 	float grayValue = 1.0 - newIntensity;
