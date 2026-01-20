@@ -40,7 +40,7 @@
       height: 100vh;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-end;
       align-items: center;
       z-index: 50;
       pointer-events: none;
@@ -52,7 +52,8 @@
       flex-direction: column;
       align-items: stretch;
       pointer-events: none;
-      padding-right: 35vw;
+      padding-right: 50vw;
+      padding-bottom: 14vh;
     }
 
     #menu-header {
@@ -112,12 +113,20 @@
       padding-right: 0;
       cursor: pointer;
       pointer-events: auto;
-      transition: opacity 0.25s ease, transform 0.25s ease;
     }
     
-    .menu-row:hover {
-      opacity: 0.65;
-      transform: translateX(-4px);
+    /* Prevent dragging and selecting for the simulation logo */
+    #container img {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      -webkit-user-drag: none;
+      -khtml-user-drag: none;
+      -moz-user-drag: none;
+      -o-user-drag: none;
+      user-drag: none;
+      pointer-events: auto;
     }
     
     .menu-number {
@@ -207,6 +216,14 @@
     
     const setupMenuAnimation = () => {
       const logoElement = window.sketch.logoElement;
+      
+      // Prevent dragging and selecting on the logo
+      logoElement.style.userSelect = 'none';
+      logoElement.style.webkitUserSelect = 'none';
+      logoElement.style.mozUserSelect = 'none';
+      logoElement.style.msUserSelect = 'none';
+      logoElement.draggable = false;
+      logoElement.ondragstart = () => false;
       
       // Add click listener with capture phase to intercept before app.js handler
       logoElement.addEventListener('click', (e) => {
