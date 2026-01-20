@@ -188,13 +188,13 @@ void main()	{
 	// Previous frame intensity
 	float prevIntensity = GET_INTENSITY(prev);
 	
-	// Spread using max intensity with map-controlled reduction
-	// Pitch black (0) = complete barrier, ink won't propagate at all
-	// Non-zero values use decay: near-black = 15x thinning, white = 0.2x thinning
-	float decayMultiplier = 15.0 - repelHere * 14.8;
+	// Spread using max intensity with exponential map-controlled reduction
+	// Pitch black (0) = complete barrier, white (1) = 0.2x thinning
+	// Exponential curve: 15.0 at black → 0.2 at white
+	float decayMultiplier = 15.0 * exp(-4.3 * repelHere);
 	float spreadIntensity = floodIntensity * (1.0 - 0.007 * decayMultiplier);
 	
-	// Smooth exponential falloff: exactly 0 at black, gradually approaches 1
+	// Smooth exponential falloff for black side: exactly 0 at black, gradually approaches 1
 	// At 0: factor = 0, at 0.1: ~0.86, at 0.2: ~0.98
 	float propagationFactor = 1.0 - exp(-repelHere * 20.0);
 	spreadIntensity *= propagationFactor;
