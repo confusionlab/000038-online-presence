@@ -128,6 +128,7 @@ export default class Sketch {
       cursor: none;
       pointer-events: auto;
       z-index: 100;
+      mix-blend-mode: multiply;
     `;
     
     // Play video once loaded, pause at end
