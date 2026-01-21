@@ -108,8 +108,8 @@ export default class Sketch {
     const visibleHeight = 2 * Math.tan(fov / 2) * distance;
     
     // Convert world units to pixels - 2x size
-    const logoScreenHeight = (this.stampSize / visibleHeight) * this.height * 3.2;
-    const logoScreenWidth = (this.stampSize / visibleHeight) * this.height * 3.2; // Keep square like stamp
+    const logoScreenHeight = (this.stampSize / visibleHeight) * this.height * 1.1;
+    const logoScreenWidth = (this.stampSize / visibleHeight) * this.height * 1.1; // Keep square like stamp
     
     // Create HTML video element for the intro
     this.logoElement = document.createElement('video');
