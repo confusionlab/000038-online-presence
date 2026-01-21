@@ -145,6 +145,35 @@ export default class Sketch {
       // Enable click handler after video finishes
       this.setupLogoClickHandler();
       console.log('Video finished - click enabled');
+      
+      // Create "click" hint text at bottom right of video after 1 second
+      setTimeout(() => {
+        this.clickHint = document.createElement('div');
+        this.clickHint.textContent = 'click';
+        this.clickHint.style.cssText = `
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(calc(-50% + 103.877px), calc(-50% + 220px));
+          font-family: 'SpaceMono', monospace;
+          font-size: 10px;
+          color: #2a2a2a;
+          pointer-events: none;
+          z-index: 101;
+          opacity: 0;
+          transition: opacity 0.6s ease;
+        `;
+        this.container.appendChild(this.clickHint);
+        
+        // Trigger fade in after browser computes initial styles
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (this.clickHint) {
+              this.clickHint.style.opacity = '1';
+            }
+          });
+        });
+      }, 1000);
     });
     
     this.container.appendChild(this.logoElement);
@@ -550,6 +579,12 @@ export default class Sketch {
           // Hide the logo
           this.logoElement.remove();
           this.logoElement = null;
+          
+          // Hide the click hint
+          if (this.clickHint) {
+            this.clickHint.remove();
+            this.clickHint = null;
+          }
           
           // Place stamp at center
           this.placeStamp(new THREE.Vector3(0, 0, 0), this.stampSize, 0);
