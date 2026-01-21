@@ -154,14 +154,14 @@ export default class Sketch {
           position: absolute;
           top: 50%;
           left: 50%;
-          transform: translate(calc(-50% + 103.877px), calc(-50% + 220px));
+          transform: translate(calc(-50% + ${logoScreenWidth * (0.68 - 0.5)}px), calc(-50% + ${logoScreenHeight * (0.90 - 0.5)}px));
           font-family: 'SpaceMono', monospace;
           font-size: 10px;
           color: #2a2a2a;
           pointer-events: none;
           z-index: 101;
           opacity: 0;
-          transition: opacity 0.6s ease;
+          transition: opacity 1.0s ease;
         `;
         this.container.appendChild(this.clickHint);
         
@@ -173,7 +173,7 @@ export default class Sketch {
             }
           });
         });
-      }, 1000);
+      }, 2000);
     });
     
     this.container.appendChild(this.logoElement);
