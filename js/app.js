@@ -580,10 +580,15 @@ export default class Sketch {
           this.logoElement.remove();
           this.logoElement = null;
           
-          // Hide the click hint
+          // Fade out the click hint over 0.4s
           if (this.clickHint) {
-            this.clickHint.remove();
+            this.clickHint.style.transition = 'opacity 0.4s ease';
+            this.clickHint.style.opacity = '0';
+            const hint = this.clickHint;
             this.clickHint = null;
+            setTimeout(() => {
+              hint.remove();
+            }, 400);
           }
           
           // Place stamp at center
