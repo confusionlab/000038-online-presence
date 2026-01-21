@@ -154,7 +154,7 @@ export default class Sketch {
           position: absolute;
           top: 50%;
           left: 50%;
-          transform: translate(calc(-50% + ${logoScreenWidth * (0.68 - 0.5)}px), calc(-50% + ${logoScreenHeight * (0.90 - 0.5)}px));
+          transform: translate(calc(-50% + ${logoScreenWidth * (0.66 - 0.5)}px), calc(-50% + ${logoScreenHeight * (0.88 - 0.5)}px));
           font-family: 'SpaceMono', monospace;
           font-size: 10px;
           color: #2a2a2a;
@@ -173,7 +173,7 @@ export default class Sketch {
             }
           });
         });
-      }, 2000);
+      }, 1000);
     });
     
     this.container.appendChild(this.logoElement);
