@@ -18,9 +18,10 @@ canvas {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-image: url('/PaperTextureSeamless.png');
+  background-image: url('/PaperTextureSeamless.jpeg');
   background-repeat: repeat;
   mix-blend-mode: multiply;
   pointer-events: none;
+  background-size: contain;
 }
 

@@ -13,8 +13,7 @@ import t from '../ball.png?url'
 import stampImage from '../public/stamp.png?url'
 import introVideo from '../public/intro.webm?url'
 import mapImage from '../public/map.png?url'
-import paperTexture from '../public/PaperTextureSeamless.png?url'
-
+import paperTexture from '../public/PaperTextureSeamless.jpeg?url'
 export default class Sketch {
   constructor(options) {
     this.scene = new THREE.Scene();
@@ -136,9 +135,16 @@ export default class Sketch {
       this.logoElement.play();
     });
     
-    // Pause when video ends (stays on last frame)
+    // Track when video has finished
+    this.videoFinished = false;
+    
+    // Pause when video ends (stays on last frame) and enable clicking
     this.logoElement.addEventListener('ended', () => {
       this.logoElement.pause();
+      this.videoFinished = true;
+      // Enable click handler after video finishes
+      this.setupLogoClickHandler();
+      console.log('Video finished - click enabled');
     });
     
     this.container.appendChild(this.logoElement);
@@ -159,6 +165,7 @@ export default class Sketch {
       height: 100%;
       background-image: url(${paperTexture});
       background-repeat: repeat;
+      background-size: contain;
       pointer-events: none;
       z-index: 1000;
       mix-blend-mode: multiply;
@@ -534,10 +541,9 @@ export default class Sketch {
 
     })
 
-    // Click logo to activate
-    // Wait for logo element to be created, then add click handler
-    const setupLogoClick = () => {
-      if (this.logoElement) {
+    // Setup click handler - only called after video finishes
+    this.setupLogoClickHandler = () => {
+      if (this.logoElement && this.videoFinished) {
         this.logoElement.addEventListener('click', (e) => {
           e.stopPropagation();
           
@@ -561,20 +567,8 @@ export default class Sketch {
           
           console.log('Logo clicked - ink enabled!');
         });
-      } else {
-        // Logo not loaded yet, try again
-        setTimeout(setupLogoClick, 100);
       }
     };
-    setupLogoClick();
-
-    // Press spacebar to place stamp at center (for testing)
-    window.addEventListener('keydown', (e)=>{
-      if (e.code === 'Space') {
-        e.preventDefault();
-        this.placeStamp(new THREE.Vector3(0, 0, 0), this.stampSize, 0);
-      }
-    })
   }
 
   setUpSettings() {

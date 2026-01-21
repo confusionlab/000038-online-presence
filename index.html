@@ -328,6 +328,13 @@
       
       // Add click listener with capture phase to intercept before app.js handler
       logoElement.addEventListener('click', (e) => {
+        // Only allow menu to appear after video finishes
+        if (!window.sketch || !window.sketch.videoFinished) {
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        
         // Only trigger menu animation on first click
         if (!menuVisible) {
           // Animate text logo + 4 sections together with stagger
