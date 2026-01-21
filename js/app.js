@@ -595,6 +595,26 @@ export default class Sketch {
     this.renderer.setSize(this.width, this.height);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
+
+    // Update render targets
+    this.sourceTarget.setSize(this.width, this.height);
+    this.targetA.setSize(this.width, this.height);
+    this.targetB.setSize(this.width, this.height);
+    this.whiteTarget.setSize(this.width, this.height);
+
+    // Update FBO resolution uniform
+    if (this.fboMaterial) {
+      this.fboMaterial.uniforms.resolution.value.set(this.width, this.height, 1, 1);
+    }
+
+    // Re-render white background to all targets to reset simulation
+    this.renderer.setRenderTarget(this.whiteTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+    this.renderer.setRenderTarget(this.targetA);
+    this.renderer.render(this.whiteScene, this.camera);
+    this.renderer.setRenderTarget(this.targetB);
+    this.renderer.render(this.whiteScene, this.camera);
+    this.renderer.setRenderTarget(null);
   }
 
   addObjects() {
